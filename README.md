@@ -9,11 +9,11 @@ and pushes changes live — no redeploys, no hardcoded copy.
 
 [**yatindora.in**](https://yatindora.in) · [GitHub](https://github.com/YatinDora81/Portfolio)
 
-![Next.js](https://img.shields.io/badge/Next.js-16.1.5-000?logo=nextdotjs)
-![React](https://img.shields.io/badge/React-19.2-149eca?logo=react)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.9.2-3178c6?logo=typescript&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16.4.6-000?logo=nextdotjs)
+![React](https://img.shields.io/badge/React-19.3-149eca?logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9.3-3178c6?logo=typescript&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss&logoColor=white)
-![Prisma](https://img.shields.io/badge/Prisma-7.8-2d3748?logo=prisma)
+![Prisma](https://img.shields.io/badge/Prisma-7.10-2d3748?logo=prisma)
 ![Postgres](https://img.shields.io/badge/Postgres-Neon-00e599?logo=postgresql&logoColor=white)
 ![Turborepo](https://img.shields.io/badge/Turborepo-2-ef4444?logo=turborepo&logoColor=white)
 ![Bun](https://img.shields.io/badge/Bun-1.3.7-f9f1e1?logo=bun&logoColor=black)
@@ -45,7 +45,9 @@ and pushes changes live — no redeploys, no hardcoded copy.
 - **Edit → stage → publish.** Changes are staged in the admin with live previews, saved in one
   batch, and pushed to the public site through tag-based on-demand ISR.
 - **First-party, cookieless analytics.** Sessions, section dwell time, UTM attribution, daily
-  rollups and Recharts dashboards — visitors are hashed with a daily-rotating salt, never cookied.
+  rollups and Recharts dashboards — visitors are hashed with a daily-rotating salt and never get a
+  first-party cookie. Microsoft Clarity is optional, off by default, and sets its own cookies only
+  when both `NEXT_PUBLIC_CLARITY_PROJECT_ID` and `NEXT_PUBLIC_ENABLE_CLARITY=true` are set.
 - **A real file manager over Cloudflare R2.** Presigned direct uploads, folder trees, bulk
   move/copy/delete, and deletion guarded by a reference scan of the content tables.
 - **Outreach tooling.** A Google Sheets–backed referral campaign view, Supabase email-open sync,
@@ -238,14 +240,14 @@ row actions and a "run due" trigger for scheduled items.
 | Layer | Implementation |
 |---|---|
 | Session | jose HS256 JWT in an httpOnly `admin_session` cookie, 7-day `maxAge` |
-| Route guard | `middleware.ts` redirects to `/login` without a valid cookie and clears invalid ones |
-| Authorization | Role checks (`OWNER` / `ADMIN` / `SUB_ADMIN`) in layouts and server actions |
+| Route guard | `proxy.ts` redirects to `/login` without a valid cookie and clears invalid ones |
+| Authorization | Shared `getAdminFor` / `requirePageAdmin` re-check the admin row and role on every page, action, and route handler |
 | Lockout | 3 failed passwords lock the account (`MAX_FAILED_ATTEMPTS = 3`) |
 | Recovery | Emailed OTP (5-minute validity), offered **only** after a lockout; password reset by email link |
 | Passwords | bcrypt |
 | Public forms | HMAC timing token, honeypot, spam scoring, Turnstile, DB-backed rate limiter (`RateLimitBucket`) — each independently disabled by leaving its env var unset |
 | Headers | Full CSP and HSTS in `next.config.js` |
-| Analytics privacy | Daily-rotated salt, hashed visitors, no cookies |
+| Analytics privacy | Daily-rotated salt, hashed visitors, no first-party cookies; Clarity optional and cookied only when enabled |
 | Config | Every env var validated at boot by one Zod schema |
 
 ---
@@ -356,10 +358,10 @@ counts back into the sheet, then reloads. Portfolio visits are matched by decodi
 | Area | Choice |
 |---|---|
 | Monorepo | Turborepo 2 + Bun 1.3.7 workspaces |
-| Framework | Next.js 16.1.5 (pinned), React 19.2 |
-| Language | TypeScript 5.9.2 (pinned), project references |
+| Framework | Next.js 16.4.6 (pinned), React 19.3 |
+| Language | TypeScript 5.9.3 (pinned), project references |
 | Styling | Tailwind CSS 4 |
-| Database | Postgres (Neon) + Prisma 7.8 |
+| Database | Postgres (Neon) + Prisma 7.10 |
 | Object storage | Cloudflare R2 via `@aws-sdk/client-s3` |
 | Auth | jose (HS256 JWT) + bcryptjs + email OTP |
 | Email | Nodemailer over Gmail SMTP |
@@ -442,7 +444,7 @@ ANALYZE=true bun run build   # bundle treemaps under apps/web/.next/analyze/
 - **`revalidateTag` takes two arguments in Next 16** — `revalidateTag(tag, "max")` in a route
   handler, or `updateTag(tag)` in a server action when you need read-your-own-writes.
 - **Zod is v3.** Use `error.flatten()`; `treeifyError()` is v4.
-- **Next and TypeScript are pinned** (16.1.5 / 5.9.2). Bumping either is deliberate.
+- **Next and TypeScript are pinned** (16.4.6 / 5.9.3). Bumping either is deliberate.
 - **`cacheComponents` / `dynamicIO` are off** in both apps; `unstable_cache` is the strategy.
 - **CSP is strict** — adding a third-party script means editing the policy in `next.config.js`.
 - **Admin server-action body limit is 5 MB**, which is why uploads go direct to R2.
