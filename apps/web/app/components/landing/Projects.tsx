@@ -381,7 +381,6 @@ function LedgerRow({
           </div>
         </div>
 
-        {/* the stack as prose, not pills */}
         <p className="pj-stack mono">
           {project.technologies.map((tech, i) => (
             <Fragment key={tech.name}>
@@ -537,7 +536,6 @@ function LogEntry({
 
       <div className="pjb-grid">
         <div className="pjb-pad">
-          {/* prod tab only where there is a live url */}
           {endpoint?.status === 'live' && (
             <span className="pjb-prod mono" aria-hidden="true">
               &#9650; prod

@@ -99,7 +99,6 @@ export function TrashList({ rows }: { rows: TrashRow[] }) {
         </span>
       </div>
 
-      {/* purging is the one gesture here with no undo behind it */}
       <Dialog
         open={ask !== null}
         onClose={() => setAsk(null)}

@@ -27,7 +27,6 @@ export function BackgroundConsole({ version, terrain }: {
 
   return (
     <>
-      {/* .view has no gap of its own */}
       <div style={{ marginBottom: 14 }}>
         <BackgroundLayerCard saved={version} onPick={setPicked} />
       </div>
@@ -114,7 +113,6 @@ function LayerTiles({ ctx, saved }: { ctx: ControlContext; saved: BackgroundVers
               </span>
               <span className="pvr-d">{l.detail}</span>
             </span>
-            {/* repeats the tile state at the right edge */}
             {live && <span className="dot" aria-hidden="true" style={{ background: "var(--good)" }} />}
           </button>
         );

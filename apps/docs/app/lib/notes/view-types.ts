@@ -87,7 +87,11 @@ export interface TrashRow {
 
 export const NOTES_ROOT = "/notes";
 
-export const hrefFor = (path: string) => `${NOTES_ROOT}${path}`;
+export const hrefFor = (path: string) => {
+  if (!path) return NOTES_ROOT;
+  const p = path.startsWith("/") ? path : `/${path}`;
+  return `${NOTES_ROOT}${p}`;
+};
 
 const RESERVED = new Set(["search", "trash", "revise", "export"]);
 

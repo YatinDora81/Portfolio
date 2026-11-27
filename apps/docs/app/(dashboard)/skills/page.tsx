@@ -17,7 +17,6 @@ export default async function SkillsPage() {
         description="The periodic table. Published skills fill the grid in the order below; hidden ones stay in the vocabulary that tags projects and roles."
       />
 
-      {/* the ordinal, the anchor, and the sections this also changes */}
       <div className="sec-strip">
         <span className="sec-mark" aria-hidden="true">03</span>
         <div className="sec-anchor">

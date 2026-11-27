@@ -172,21 +172,17 @@ export const NAP_STAGE_CSS = `
 .nsp .nsp-stage-off .nsp-cat{opacity:.8}
 .nsp .nsp-off-note{position:absolute;top:50%;left:0;right:0;text-align:center;transform:translateY(-50%);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
 
-/* ticks: oneko #nk-ticks */
 .nsp .nsp-ticks{position:absolute;left:50%;bottom:14px;width:96px;height:96px;margin-left:-48px;margin-bottom:-32px;z-index:1}
 .nsp .nsp-ticks line{stroke:var(--nsp-ink);stroke-width:2;stroke-linecap:round;transition:opacity .3s}
 
-/* ring: oneko #nk-ring */
 .nsp .nsp-ring{position:absolute;left:50%;bottom:14px;width:84px;height:84px;margin-left:-42px;margin-bottom:-26px;z-index:1}
 .nsp .nsp-ring-track{stroke:var(--nsp-track)}
 .nsp .nsp-ring-arc{stroke:var(--nsp-ink);transition:stroke-dashoffset .15s linear}
 .nsp .nsp-ring-secs{position:absolute;top:calc(100% - 10px);left:50%;transform:translateX(-50%);font-family:var(--ui);font-size:11px;font-weight:500;color:var(--nsp-meta);font-variant-numeric:tabular-nums}
 
-/* halo: oneko #nk-halo */
 .nsp .nsp-halo{position:absolute;left:50%;bottom:30px;width:0;height:0;z-index:1;transition:opacity .3s}
 .nsp .nsp-halo b{position:absolute;left:0;top:0;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--nsp-ink) 30%,transparent),transparent 68%);animation:nsp-breath 3s ease-in-out infinite}
 
-/* moon: oneko #nk-moon */
 .nsp .nsp-moon{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);z-index:1;line-height:0}
 .nsp .nsp-moon-arc{stroke:var(--nsp-track)}
 .nsp .nsp-star{fill:var(--nsp-meta);animation:nsp-twinkle 2.2s ease-in-out infinite}
@@ -195,7 +191,6 @@ export const NAP_STAGE_CSS = `
 .nsp .nsp-moon-body{fill:var(--nsp-face)}
 .nsp .nsp-moon-cut{fill:var(--nsp-stage)}
 
-/* pixel: oneko #nk-px */
 .nsp .nsp-px{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);z-index:1;display:flex;align-items:center;gap:7px;background:var(--nsp-panel);border:2px solid var(--nsp-edge);padding:5px 8px;white-space:nowrap}
 .nsp .nsp-px-tail1{position:absolute;bottom:-8px;left:50%;margin-left:-10px;width:6px;height:6px;background:var(--nsp-edge)}
 .nsp .nsp-px-tail2{position:absolute;bottom:-14px;left:50%;margin-left:-4px;width:4px;height:4px;background:var(--nsp-edge)}
@@ -204,7 +199,6 @@ export const NAP_STAGE_CSS = `
 .nsp .nsp-px-bar span{width:5px;height:9px;background:var(--nsp-off)}
 .nsp .nsp-px-bar span.on{background:var(--nsp-ink)}
 
-/* tooltip: oneko #cat-bubble */
 .nsp .nsp-bubble{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);z-index:1;display:flex;align-items:center;background:var(--nsp-panel);border-radius:999px;padding:2px 8px 3px;white-space:nowrap}
 .nsp .nsp-bubble::before{content:'';position:absolute;inset:0;border-radius:999px;padding:1.25px;background:conic-gradient(from 0deg,var(--nsp-ink) var(--nb-p,100%),var(--nsp-track) 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}
 .nsp .nsp-bubble-count{font-family:var(--ui);font-size:11px;line-height:1.2;font-weight:500;color:var(--nsp-face);font-variant-numeric:tabular-nums}

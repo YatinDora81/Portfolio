@@ -72,7 +72,6 @@ function Gone() {
         the link — the tree on the left is the shortest way to whatever took its place.
       </p>
       <div className="nt-blank-row">
-        {/* trash is a real route, the vault is already in memory */}
         <NoteLink className="btn" href={NOTES_ROOT}>
           Back to the vault
         </NoteLink>

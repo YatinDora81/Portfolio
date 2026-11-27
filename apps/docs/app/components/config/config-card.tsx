@@ -295,7 +295,6 @@ export function ConfigCard({
                 {g.blurb && <div className="f-hint" style={{ marginBottom: 13 }}>{g.blurb}</div>}
                 {fields(keys)}
               </div>
-              {/* not a field, rides the card keyline */}
               {g.slot && <div style={{ borderTop: "1px solid var(--line2)" }}>{g.slot}</div>}
               {last && footer}
             </Card>

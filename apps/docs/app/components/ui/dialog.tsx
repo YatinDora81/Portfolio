@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { IconX } from "@tabler/icons-react";
 
-/** Topmost open dialog id — Escape / veil click only closes that one. */
 let topDialog: string | null = null;
 const stack: string[] = [];
 
@@ -39,7 +38,6 @@ export function Dialog({
   footer?: React.ReactNode;
   wide?: boolean;
   className?: string;
-  /** Override max width (px). \`wide\` defaults to 620. */
   maxWidth?: number;
 }) {
   const id = useId();

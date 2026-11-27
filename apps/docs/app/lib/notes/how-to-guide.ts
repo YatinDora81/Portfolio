@@ -1,4 +1,3 @@
-/** Authoring contract shown in the How to use modal (and mirrored in `/readme/how-to-use`). */
 export const HOW_TO_HREF = "/notes/readme/how-to-use";
 
 export const HOW_TO_MARKDOWN = `# Notes vault — authoring contract

@@ -509,7 +509,6 @@ export function ImportButton({
           </div>
         ) : null}
 
-        {/* shown even when nothing merges */}
         {plan && effective === "into" ? (
           <p className="nt-hint">
             {folders === "merge" ? (

@@ -77,7 +77,6 @@ export function ProjectGrid({ projects }: { projects: ProjectCard[] }) {
                   : { background: tintFor(i) }
               }
             >
-              {/* drag from here; the cover holds links */}
               <span
                 className="pgrip"
                 title="Drag to reorder"

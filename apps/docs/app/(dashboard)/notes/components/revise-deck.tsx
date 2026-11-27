@@ -165,7 +165,6 @@ export function ReviseDeck({ cards }: { cards: ReviseCard[] }) {
         </span>
         <span>{card.folder}</span>
       </div>
-      {/* the counter above already says this */}
       <div className="nt-rev-bar" aria-hidden="true">
         <div className="nt-rev-fill" style={{ width: `${((i + 1) / deck.length) * 100}%` }} />
       </div>

@@ -177,9 +177,7 @@ export function NoteActions({
               <IconCopy size={13} stroke={1.7} /> Duplicate
             </button>
           )}
-          {/* every format the route serves, not one guessed here */}
           <ExportMenu nodeId={id} kind={kind} title={title} />
-          {/* only a folder has somewhere to graft into */}
           {folder ? <ImportButton parentId={id} parentTitle={title} /> : null}
           <button className="btn danger" type="button" disabled={pending} onClick={confirmTrash}>
             <IconTrash size={13} stroke={1.7} /> Trash

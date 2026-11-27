@@ -2,9 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const glued = /^\/notes([^/].+)$/.exec(pathname);
+  if (glued) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/notes/${glued[1]}`;
+    return NextResponse.redirect(url);
+  }
+
   const token = request.cookies.get("admin_session")?.value;
   const authPages = ["/login", "/forgot-password", "/reset-password"];
-  const isAuthPage = authPages.includes(request.nextUrl.pathname);
+  const isAuthPage = authPages.includes(pathname);
 
   if (!token && !isAuthPage) {
     return NextResponse.redirect(new URL("/login", request.url));

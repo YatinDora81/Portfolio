@@ -43,7 +43,6 @@ function docFor(src: string, id: string): string {
     "addEventListener('load',size);new ResizeObserver(size).observe(document.documentElement);" +
     "if(document.body)new ResizeObserver(size).observe(document.body);size();})()<\/script>";
   const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}">${probe}`;
-  // omit closing head/body/html tags as text — live-reload injectors scan for them
   return /<head[^>]*>/i.test(src)
     ? src.replace(/<head[^>]*>/i, (m) => m + head)
     : `<!doctype html><html><head>${head}<body>${src}`;
