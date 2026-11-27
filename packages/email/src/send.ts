@@ -34,7 +34,10 @@ function headerSafeName(value: string): string {
 export async function sendEmail(opts: SendEmailOptions): Promise<SendResult> {
   const user = env.SMTP_EMAIL;
   const pass = env.SMTP_PASSWORD;
-  if (!user || !pass) return { ok: false, error: "SMTP is not configured" };
+  if (!user || !pass) {
+    logger.warn("email", "email.skipped_not_configured");
+    return { ok: false, error: "SMTP is not configured" };
+  }
 
   try {
     const info = await getTransporter(user, pass).sendMail({

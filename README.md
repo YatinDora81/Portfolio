@@ -402,7 +402,8 @@ Everything is validated at boot by `packages/config/src/env.ts`, so a bad value 
 | `packages/db/.env` only (optional) | `DIRECT_URL` — Neon direct endpoint; Prisma CLI prefers it when set |
 | `packages/db/.env` only (optional, destructive-command guard) | `DB_DESTRUCTIVE_ALLOWED_HOSTS` — comma-separated safe hosts for `seed` / `db:push` (localhost is always allowed) |
 | Both apps, identical value | `REVALIDATE_SECRET` (min 32 chars) |
-| Admin only | `JWT_SECRET` (min 32 chars), `SMTP_EMAIL`, `SMTP_PASSWORD` |
+| Admin only | `JWT_SECRET` (min 32 chars) |
+| `apps/docs` required; needed by `apps/web` contact notifications | `SMTP_EMAIL`, `SMTP_PASSWORD` |
 | Optional, both apps, identical | `PREVIEW_SECRET` — unset disables preview; must **not** equal `JWT_SECRET` |
 | Optional, per feature | Turnstile, Clarity, R2 (`R2_*`, all four or none), Google Sheets, Supabase, `CONTACT_FORM_HMAC_SECRET`, `NOTIFY_EMAIL_TO`, `ADMIN_BASE_URL`, `CDN_BASE_URL` |
 
