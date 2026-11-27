@@ -43,6 +43,8 @@ const serverSchema = z
     SUPABASE_URL: blankIsUnset(z.string().url().optional()),
     SUPABASE_SERVICE_ROLE_KEY: blankIsUnset(z.string().min(1).optional()),
     TRACKING_ENABLED: blankIsUnset(z.enum(["true", "false"]).optional()),
+
+    GITHUB_TOKEN: blankIsUnset(z.string().min(1).optional()),
   })
   .superRefine((value, ctx) => {
     if (value.PREVIEW_SECRET && value.JWT_SECRET && value.PREVIEW_SECRET === value.JWT_SECRET) {
