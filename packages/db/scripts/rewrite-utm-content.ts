@@ -10,6 +10,7 @@
 // --conditions react-server lets the server-only guard in refer-token.ts load outside Next.
 import { referToken } from "@repo/shared/refer-token";
 import { prisma } from "../src/index";
+import { assertSafeDatabase } from "./assert-safe-db";
 import { confirmTarget } from "./confirm-target";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -33,7 +34,10 @@ async function main() {
     process.exit(1);
   }
 
-  if (apply) confirmTarget("rewrite AnalyticsSession.rawContent");
+  if (apply) {
+    assertSafeDatabase("rewrite-utm-content");
+    confirmTarget("rewrite AnalyticsSession.rawContent");
+  }
 
   const groups = await prisma.analyticsSession.groupBy({
     by: ["rawContent"],

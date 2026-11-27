@@ -1,4 +1,5 @@
 import { prisma } from "../src/index";
+import { assertSafeDatabase } from "./assert-safe-db";
 
 // run from packages/db: bun run hero:v2
 
@@ -17,6 +18,7 @@ const BADGES_V2 = [
 ] as const;
 
 async function main() {
+  assertSafeDatabase("hero:v2");
   await prisma.socialLink.updateMany({ where: { name: "LeetCode 2" }, data: { version: "v1" } });
 
   // leaves live alone on both paths, installing must not flip the site

@@ -19,8 +19,8 @@
     "build": "prisma generate",
     "check-types": "tsc --noEmit -p tsconfig.check.json",
     "db:generate": "prisma generate",
-    "db:push": "prisma db push",
-    "seed": "bun seed.ts",
+    "db:push": "bun scripts/assert-safe-db.ts db:push && prisma db push",
+    "seed": "bun scripts/assert-safe-db.ts seed && bun seed.ts",
     "hero:v2": "bun scripts/install-hero-v2.ts",
     "flags:seed": "bun scripts/seed-flags.ts",
     "db:dump": "bun scripts/dump.ts",
@@ -28,7 +28,8 @@
     "db:transform": "bun scripts/transform.ts",
     "db:apply-sql": "bun scripts/apply-sql.ts",
     "db:verify": "bun scripts/verify-schema.ts",
-    "lint": "eslint . --max-warnings 0"
+    "lint": "eslint . --max-warnings 0",
+    "test": "bun test"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

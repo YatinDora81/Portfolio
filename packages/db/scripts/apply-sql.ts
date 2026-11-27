@@ -2,6 +2,7 @@ import { config } from "dotenv";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { Client } from "pg";
+import { assertSafeDatabase } from "./assert-safe-db";
 
 config({ path: new URL("../.env", import.meta.url).pathname });
 
@@ -28,6 +29,9 @@ if (!url) {
 const hostOf = (u: string) => new URL(u.replace(/^postgres(ql)?:\/\//, "https://")).hostname;
 const target = hostOf(url);
 const apply = args.get("apply") === "true";
+if (apply) {
+  assertSafeDatabase("db:apply-sql");
+}
 const database = new URL(url.replace(/^postgres(ql)?:\/\//, "https://")).pathname.replace(/^\//, "");
 
 const sql = readFileSync(file, "utf8");

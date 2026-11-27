@@ -400,6 +400,7 @@ Everything is validated at boot by `packages/config/src/env.ts`, so a bad value 
 |---|---|
 | Everywhere | `DATABASE_URL` |
 | `packages/db/.env` only (optional) | `DIRECT_URL` — Neon direct endpoint; Prisma CLI prefers it when set |
+| `packages/db/.env` only (optional, destructive-command guard) | `DB_DESTRUCTIVE_ALLOWED_HOSTS` — comma-separated safe hosts for `seed` / `db:push` (localhost is always allowed) |
 | Both apps, identical value | `REVALIDATE_SECRET` (min 32 chars) |
 | Admin only | `JWT_SECRET` (min 32 chars), `SMTP_EMAIL`, `SMTP_PASSWORD` |
 | Optional, both apps, identical | `PREVIEW_SECRET` — unset disables preview; must **not** equal `JWT_SECRET` |
@@ -415,10 +416,13 @@ Everything is validated at boot by `packages/config/src/env.ts`, so a bad value 
 cd packages/db
 bun run db:push        # push the schema
 bun run db:generate    # generate the Prisma client
-bun run seed           # optional seed
+bun run seed           # optional; destructive (wipes and rewrites seeded tables)
 bun run flags:seed     # optional: seed feature flags
 bun run hero:v2        # optional: install v2 hero content
 ```
+
+`seed` and `db:push` refuse to run unless every configured database host is local or listed in
+`DB_DESTRUCTIVE_ALLOWED_HOSTS`.
 
 ### Develop
 
