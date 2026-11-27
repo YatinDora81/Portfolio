@@ -14,14 +14,14 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@repo/config": "*",
-    "@repo/shared": "*",
+    "@repo/config": "workspace:*",
+    "@repo/shared": "workspace:*",
     "nodemailer": "^8.0.11",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
-    "@repo/eslint-config": "*",
-    "@repo/typescript-config": "*",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
     "@types/node": "^22.20.5",
     "@types/nodemailer": "^7.0.12",
     "eslint": "^9.39.5",

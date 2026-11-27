@@ -25,13 +25,13 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@repo/config": "*",
+    "@repo/config": "workspace:*",
     "jose": "^6.2.13",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
-    "@repo/eslint-config": "*",
-    "@repo/typescript-config": "*",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
     "@types/bun": "^1.4.3",
     "@types/node": "^22.20.5",
     "eslint": "^9.39.5",
