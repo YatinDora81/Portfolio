@@ -10,9 +10,11 @@ import { extractGeo, extractIp, isBot, parseDevice } from "@repo/shared/request-
 import { runBackgroundJobs } from "@/lib/background-jobs";
 import { getFlags } from "@/lib/flags";
 import { SITE_URL } from "@/lib/site";
+import { isAllowedOrigin, isCrossSiteFetch } from "./guards";
 
-const MAX_BODY_BYTES = 8192;
+const MAX_BODY_BYTES = 64 * 1024;
 const RATE_LIMIT = 200;
+const IP_RATE_LIMIT = 1200;
 const RATE_WINDOW_MS = 3_600_000;
 
 const eventSchema = z.object({
@@ -24,7 +26,7 @@ const eventSchema = z.object({
 });
 
 const bodySchema = z.object({
-  events: z.array(eventSchema).min(1).max(20),
+  events: z.array(eventSchema).min(1).max(50),
   referrer: z.string().max(500).nullish(),
   utm: z
     .object({
@@ -87,6 +89,8 @@ export async function POST(request: Request) {
     const userAgent = request.headers.get("user-agent") ?? "";
     if (isBot(userAgent)) return noContent();
     if (request.headers.get("sec-purpose")?.includes("prefetch")) return noContent();
+    if (isCrossSiteFetch(request.headers.get("sec-fetch-site"))) return noContent();
+    if (!isAllowedOrigin(request.headers.get("origin"), SITE_URL, request.headers.get("host"))) return noContent();
 
     const raw = await readCapped(request, MAX_BODY_BYTES);
     if (raw === null) return noContent();
@@ -102,11 +106,17 @@ export async function POST(request: Request) {
     if (!parsed.success) return noContent();
     const body = parsed.data;
 
+    const ip = extractIp(request.headers);
+    if (ip) {
+      const ipLimited = await checkRateLimit(`collect:ip:${ip}`, IP_RATE_LIMIT, RATE_WINDOW_MS, { failOpen: true });
+      if (!ipLimited.allowed) return noContent();
+    }
+
     const salt = await getDailySalt();
-    const visitorHash = computeVisitorHash(salt, extractIp(request.headers) ?? "unknown", userAgent);
+    const visitorHash = computeVisitorHash(salt, ip ?? "unknown", userAgent);
     const sessionHash = computeSessionHash(visitorHash);
 
-    const { allowed } = await checkRateLimit(`collect:${visitorHash}`, RATE_LIMIT, RATE_WINDOW_MS);
+    const { allowed } = await checkRateLimit(`collect:${visitorHash}`, RATE_LIMIT, RATE_WINDOW_MS, { failOpen: true });
     if (!allowed) return noContent();
 
     const session = await getOrCreateSession({
