@@ -91,6 +91,7 @@ export async function createUploadUrl(
   key: string,
   contentType: string,
   maxBytes: number,
+  size: number,
 ): Promise<Result<SignedUpload>> {
   const conn = connect();
   if (!conn) return notConfigured<SignedUpload>();
@@ -98,8 +99,16 @@ export async function createUploadUrl(
   try {
     const uploadUrl = await getSignedUrl(
       conn.client,
-      new PutObjectCommand({ Bucket: conn.bucket, Key: key, ContentType: contentType }),
-      { expiresIn: UPLOAD_URL_TTL_SECONDS, signableHeaders: new Set(["content-type"]) },
+      new PutObjectCommand({
+        Bucket: conn.bucket,
+        Key: key,
+        ContentType: contentType,
+        ContentLength: size,
+      }),
+      {
+        expiresIn: UPLOAD_URL_TTL_SECONDS,
+        signableHeaders: new Set(["content-type", "content-length"]),
+      },
     );
     return ok({ uploadUrl, contentType, expiresInSeconds: UPLOAD_URL_TTL_SECONDS, maxBytes });
   } catch (e) {

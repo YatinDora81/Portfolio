@@ -123,7 +123,7 @@ export async function signUpload(input: {
   const key = buildStorageKey(folder, filename, mimeType, randomToken(4));
   if (!isStorageKey(key)) return { ok: false, error: "That folder cannot hold an upload." };
 
-  const signed = await createUploadUrl(key, mimeType, MAX_UPLOAD_BYTES);
+  const signed = await createUploadUrl(key, mimeType, MAX_UPLOAD_BYTES, bytes);
   if (!signed.ok) return { ok: false, error: signed.error };
 
   logger.info("media", "signed an upload", { key, bytes, mimeType });
