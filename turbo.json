@@ -33,9 +33,13 @@
     "CDN_BASE_URL"
   ],
   "tasks": {
+    "db:generate": {
+      "cache": false
+    },
     "build": {
       "dependsOn": [
-        "^build"
+        "^build",
+        "db#db:generate"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -55,14 +59,21 @@
     "check-types": {
       "dependsOn": [
         "^check-types",
-        "^build"
+        "^build",
+        "db#db:generate"
       ]
     },
     "dev": {
+      "dependsOn": [
+        "db#db:generate"
+      ],
       "cache": false,
       "persistent": true
     },
     "test": {
+      "dependsOn": [
+        "db#db:generate"
+      ],
       "cache": false
     }
   }

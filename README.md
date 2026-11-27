@@ -381,8 +381,13 @@ works well).
 ```bash
 git clone https://github.com/YatinDora81/Portfolio.git
 cd Portfolio
-bun install            # also runs prisma generate via postinstall
+bun install            # also runs prisma generate via postinstall; works before any .env exists
 ```
+
+`bun install` does not need a database URL — Prisma generate accepts an empty
+`DATABASE_URL` / `DIRECT_URL`. Turbo also runs `db#db:generate` before `build`,
+`check-types`, `dev`, and `test`, so a schema pull stays type-safe without a
+reinstall.
 
 ### Environment
 
