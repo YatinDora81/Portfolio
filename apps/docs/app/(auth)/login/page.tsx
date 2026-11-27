@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { login, sendLoginOtp, verifyLoginOtp } from "@/lib/actions/auth";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,15 @@ const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in
 type Mode = "password" | "otp-send" | "otp-verify";
 
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
+  const next = useSearchParams().get("next") ?? "";
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
@@ -39,6 +49,7 @@ export default function LoginPage() {
     const formData = new FormData();
     formData.set("identifier", identifier);
     formData.set("password", password);
+    formData.set("next", next);
     const result = await login(formData);
     setPending(false);
     if (result?.locked) {
@@ -76,6 +87,7 @@ export default function LoginPage() {
     const formData = new FormData();
     formData.set("email", email);
     formData.set("otp", otp);
+    formData.set("next", next);
     const result = await verifyLoginOtp(formData);
     setPending(false);
     if (result?.error) {

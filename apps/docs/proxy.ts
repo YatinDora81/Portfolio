@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
+import { safeNextPath } from "@/lib/safe-next";
+
+function loginRedirect(request: NextRequest): NextResponse {
+  const loginUrl = new URL("/login", request.url);
+  const next = request.nextUrl.pathname + request.nextUrl.search;
+  if (next !== "/") loginUrl.searchParams.set("next", next);
+  return NextResponse.redirect(loginUrl);
+}
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -15,17 +23,23 @@ export async function proxy(request: NextRequest) {
   const isAuthPage = authPages.includes(pathname);
 
   if (!token && !isAuthPage) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return loginRedirect(request);
   }
 
   if (token) {
     try {
       await verifyToken(token);
       if (isAuthPage) {
-        return NextResponse.redirect(new URL("/dashboard", request.url));
+        const target =
+          pathname === "/login"
+            ? safeNextPath(request.nextUrl.searchParams.get("next"), "/dashboard")
+            : "/dashboard";
+        return NextResponse.redirect(new URL(target, request.url));
       }
     } catch {
-      const response = NextResponse.redirect(new URL("/login", request.url));
+      const response = isAuthPage
+        ? NextResponse.redirect(new URL("/login", request.url))
+        : loginRedirect(request);
       response.cookies.delete("admin_session");
       return response;
     }

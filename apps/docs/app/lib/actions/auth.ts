@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { signToken } from "@/lib/auth";
 import { setSessionCookie, clearSessionCookie } from "@/lib/session";
 import { getAdminFor } from "@/lib/guard";
+import { safeNextPath } from "@/lib/safe-next";
 import { sendResetEmail, sendOtpEmail } from "@/lib/mail";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -40,6 +41,7 @@ async function clientIp(): Promise<string> {
 export async function login(formData: FormData) {
   const identifier = formData.get("identifier") as string;
   const password = formData.get("password") as string;
+  const next = safeNextPath(formData.get("next") as string | null, "/dashboard");
 
   if (!identifier || !password) {
     return { error: "Username/email and password are required" };
@@ -92,7 +94,7 @@ export async function login(formData: FormData) {
 
   const token = await signToken({ userId: user.id, email: user.email, role: user.role });
   await setSessionCookie(token);
-  redirect("/dashboard");
+  redirect(next);
 }
 
 export async function sendLoginOtp(formData: FormData) {
@@ -133,6 +135,7 @@ export async function sendLoginOtp(formData: FormData) {
 export async function verifyLoginOtp(formData: FormData) {
   const email = formData.get("email") as string;
   const otp = formData.get("otp") as string;
+  const next = safeNextPath(formData.get("next") as string | null, "/dashboard");
 
   if (!email || !otp) {
     return { error: "Email and OTP are required" };
@@ -183,7 +186,7 @@ export async function verifyLoginOtp(formData: FormData) {
 
   const token = await signToken({ userId: user.id, email: user.email, role: user.role });
   await setSessionCookie(token);
-  redirect("/dashboard");
+  redirect(next);
 }
 
 export async function changePassword(formData: FormData) {
