@@ -1,11 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { IconX } from "@tabler/icons-react";
 
-export function Dialog({ open, onClose, title, icon: Icon, children, footer, wide, className }: {
+/** Topmost open dialog id — Escape / veil click only closes that one. */
+let topDialog: string | null = null;
+const stack: string[] = [];
+
+function pushDialog(id: string) {
+  if (!stack.includes(id)) stack.push(id);
+  topDialog = stack[stack.length - 1] ?? null;
+}
+
+function popDialog(id: string) {
+  const i = stack.lastIndexOf(id);
+  if (i >= 0) stack.splice(i, 1);
+  topDialog = stack[stack.length - 1] ?? null;
+}
+
+export function Dialog({
+  open,
+  onClose,
+  title,
+  icon: Icon,
+  children,
+  footer,
+  wide,
+  className,
+  maxWidth,
+}: {
   open: boolean;
   onClose: () => void;
   title: string;
@@ -14,26 +39,52 @@ export function Dialog({ open, onClose, title, icon: Icon, children, footer, wid
   footer?: React.ReactNode;
   wide?: boolean;
   className?: string;
+  /** Override max width (px). \`wide\` defaults to 620. */
+  maxWidth?: number;
 }) {
+  const id = useId();
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const [z, setZ] = useState(110);
+
   useEffect(() => {
     if (!open) return;
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [open, onClose]);
+    pushDialog(id);
+    setZ(110 + Math.max(0, stack.indexOf(id)));
+    const h = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (topDialog !== id) return;
+      e.stopImmediatePropagation();
+      onCloseRef.current();
+    };
+    window.addEventListener("keydown", h, true);
+    return () => {
+      window.removeEventListener("keydown", h, true);
+      popDialog(id);
+    };
+  }, [open, id]);
 
   // fixed positioning breaks inside a transformed ancestor, so portal out
   const [host, setHost] = useState<Element | null>(null);
-  useEffect(() => { setHost(document.querySelector(".cr") ?? document.body); }, []);
+  useEffect(() => {
+    setHost(document.querySelector(".cr") ?? document.body);
+  }, []);
 
   if (!open || !host) return null;
+
+  const width = maxWidth ?? (wide ? 620 : undefined);
 
   return createPortal(
     <div
       className="veil"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      style={{ zIndex: z }}
+      onMouseDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (topDialog !== id) return;
+        onClose();
+      }}
     >
-      <div className={cn("modal", className)} style={wide ? { maxWidth: 620 } : undefined}>
+      <div className={cn("modal", className)} style={width ? { maxWidth: width } : undefined}>
         <div className="modal-h">
           {Icon ? <Icon size={16} color="var(--amber)" /> : null}
           <div className="modal-t">{title}</div>
