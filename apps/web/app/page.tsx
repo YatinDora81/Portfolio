@@ -123,17 +123,25 @@ export default async function Home() {
     after(async () => {
       const secret = env.REVALIDATE_SECRET;
       if (!secret) return;
-      const post = (path: string) =>
-        fetch(absoluteUrl(path), {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ secret }),
-          signal: AbortSignal.timeout(20_000),
-        });
-      const refresh = await post('/api/github/refresh');
+      const refresh = await fetch(absoluteUrl('/api/github/refresh'), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ secret }),
+        signal: AbortSignal.timeout(20_000),
+      });
       if (!refresh.ok) return;
       const result = (await refresh.json().catch(() => null)) as { refreshed?: boolean } | null;
-      if (result?.refreshed) await post('/api/revalidate');
+      if (result?.refreshed) {
+        await fetch(absoluteUrl('/api/revalidate'), {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-revalidate-secret': secret,
+          },
+          body: JSON.stringify({}),
+          signal: AbortSignal.timeout(20_000),
+        });
+      }
     });
   }
 

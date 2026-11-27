@@ -27,8 +27,8 @@ export async function POST(request: NextRequest) {
   }
   const { paths, tags } = parsed.data;
 
-  // ?? not ||: an empty header must fail, not fall through
-  const presented = request.headers.get("x-revalidate-secret") ?? parsed.data.secret;
+  // Header only — body `secret` is ignored if sent (request bodies are logged more often).
+  const presented = request.headers.get("x-revalidate-secret");
   if (!presented || !safeEqual(presented, env.REVALIDATE_SECRET)) {
     return NextResponse.json({ error: "Invalid secret" }, { status: 401 });
   }

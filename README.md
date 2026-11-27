@@ -162,7 +162,7 @@ else uses the `@repo/*` scope with subpath exports (`@repo/shared/tags`, `@repo/
 
 | Route | Method | Purpose |
 |---|---|---|
-| `/api/revalidate` | POST | On-demand ISR. Secret via `x-revalidate-secret` header or `secret` field, compared with `safeEqual`. Takes `paths[]` and `tags[]` (≤100 entries, ≤512 chars each); an empty body revalidates the whole site. |
+| `/api/revalidate` | POST | On-demand ISR. Secret via `x-revalidate-secret` header only (compared with `safeEqual`); a body `secret` is ignored. Takes `paths[]` and `tags[]` (≤100 entries, ≤512 chars each); an empty body revalidates the whole site. |
 | `/api/contact` | POST | Contact intake: Zod validation, spam scoring, timing token, optional Turnstile, notification email |
 | `/api/contact/token` | GET | Issues the HMAC timing token the form posts back |
 | `/api/collect` | POST | First-party analytics beacon. Drops bots, batches events, records UTM attribution on the session's first hit |
@@ -268,7 +268,7 @@ sequenceDiagram
     A->>D: Save
     D->>DB: applyStagedChanges → rows + AuditEvent/AuditChange
     D->>D: publishSite() checks session
-    D->>W: POST /api/revalidate { tags[] } + secret
+    D->>W: POST /api/revalidate { tags[] } + x-revalidate-secret
     W->>W: revalidateTag(blogs, blog:slug, projects, site-config, flags…)
     D->>DB: RevalidationLog (MANUAL | CONTENT_SAVE, status)
     V->>W: GET /
