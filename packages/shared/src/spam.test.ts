@@ -46,12 +46,13 @@ describe("scoreSpam verdict", () => {
     expect(verdict.isSpam).toBe(false);
   });
 
-  test("a single blocked defense is also excluded from the verdict", () => {
+  test("a single blocked defense still counts toward the verdict", () => {
     const verdict = scoreSpam(
       input({ turnstile: "missing", body: THREE_LINKS, name: "ASHA VERMA" }),
     );
     expect(verdict.reasons).toContain("turnstile-missing");
-    expect(verdict.isSpam).toBe(false);
+    expect(verdict.score).toBeGreaterThanOrEqual(SPAM_THRESHOLD);
+    expect(verdict.isSpam).toBe(true);
   });
 
   test("honeypot filled: spam", () => {

@@ -113,8 +113,15 @@ export function scoreSpam(input: SpamInput): SpamVerdict {
   const unmeasured =
     (input.turnstile === "missing" ? 1 : 0) + (input.elapsedMs === "absent" ? 1 : 0);
   if (unmeasured > 0) {
-    unmeasuredScore = UNMEASURED_POINTS;
-    add(UNMEASURED_POINTS, unmeasured === 2 ? "defenses-unavailable" : input.turnstile === "missing" ? "turnstile-missing" : "timing-token-absent");
+    const reason =
+      unmeasured === 2
+        ? "defenses-unavailable"
+        : input.turnstile === "missing"
+          ? "turnstile-missing"
+          : "timing-token-absent";
+    // only the combined "both blocked" signal is excluded from the verdict
+    if (reason === "defenses-unavailable") unmeasuredScore = UNMEASURED_POINTS;
+    add(UNMEASURED_POINTS, reason);
   }
 
   if (countUrls(body) > MAX_URLS) add(25, "too-many-urls");
