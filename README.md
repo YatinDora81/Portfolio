@@ -452,6 +452,4 @@ ANALYZE=true bun run build   # bundle treemaps under apps/web/.next/analyze/
 
 ## Further reading
 
-- [IMPLEMENTATION-NOTES.md](./IMPLEMENTATION-NOTES.md) — full technical specifications
-- [PERFORMANCE.md](./PERFORMANCE.md) — SSR and payload work on the public site
 - [packages/db/README.md](./packages/db/README.md) — schema notes
