@@ -41,7 +41,7 @@ function docFor(src: string, id: string): string {
     "const size=()=>{const r=document.documentElement;const b=document.body;" +
     "post({h:Math.ceil(Math.max(r.scrollHeight,r.offsetHeight,b?b.scrollHeight:0,b?b.offsetHeight:0))});};" +
     "addEventListener('load',size);new ResizeObserver(size).observe(document.documentElement);" +
-    "if(document.body)new ResizeObserver(size).observe(document.body);size();})()<\/script>";
+    "if(document.body)new ResizeObserver(size).observe(document.body);size();})()</script>";
   const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}">${probe}`;
   return /<head[^>]*>/i.test(src)
     ? src.replace(/<head[^>]*>/i, (m) => m + head)

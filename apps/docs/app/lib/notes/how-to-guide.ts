@@ -112,7 +112,7 @@ Filter chips: \`conf:<=2\` · \`is:solid\` · \`is:empty\` · \`is:untagged\` ·
 
 **Import** on vault root or inside a folder (paste or choose a \`.json\` file).
 
-Limits: **5 000** nodes · **32** depth · body ≤ **200 k** chars · JSON ≤ **4 MB**.
+Limits: **5 000** nodes · **32** depth · body ≤ **200 k** chars · JSON ≤ **4 MB**.
 
 ### Shapes the importer accepts
 
@@ -129,7 +129,7 @@ Limits: **5 000** nodes · **32** depth · body ≤ **200 k** chars · JSON 
 | Object **with** \`children\` (even \`[]\`) | **Folder** |
 | Object **without** \`children\` | **Question** |
 | Plain string | **Question** (title only, empty body) |
-| Optional \`kind\": "FOLDER"\` / \`"QUESTION"\` | Override — usually omit; containment is enough |
+| Optional \`kind: "FOLDER"\` / \`"QUESTION"\` | Override — usually omit; containment is enough |
 
 ### Outline fields (every field you can set)
 
@@ -137,7 +137,7 @@ Limits: **5 000** nodes · **32** depth · body ≤ **200 k** chars · JSON 
 | --- | --- | --- |
 | \`title\` | folder + question | Required · ≤ 300 chars |
 | \`children\` | folder | Array of notes. \`[]\` = empty folder. **Omit** on questions |
-| \`body\` | **question only** | Markdown (full dialect below) · ≤ 200 k · folder + body is **refused** |
+| \`body\` | **question only** | Markdown (full dialect below) · ≤ 200 k · folder + body is **refused** |
 | \`tags\` | question | \`["graphs","dsa"]\` **or** \`"graphs, dsa"\` · lowercased · de-duped · each ≤ 64 |
 | \`confidence\` | question | Words: \`unrated\` · \`again\` · \`shaky\` · \`good\` · \`solid\` · **or** ints \`0\`–\`4\` · unknown → unrated |
 | \`kind\` | optional | \`"FOLDER"\` \\| \`"QUESTION"\` |
@@ -327,7 +327,7 @@ Claude should prefer **A/B outlines** — vault export is for backups you alread
 | Confidence word \`ok\` | \`shaky\` / \`good\` / \`solid\` (or 0–4) |
 | Wrap markdown docs in a fence inside \`body\` | Bare markdown in \`body\` |
 | Full HTML in a plain \`html\` fence | \`html preview name.html\` |
-| > 5 000 nodes / depth > 32 / JSON > 4 MB | Split or flatten |
+| > 5 000 nodes / depth > 32 / JSON > 4 MB | Split or flatten |
 | Invent \`path\` / \`slug\` in outlines | Titles + nesting only — vault builds paths |
 
 ---

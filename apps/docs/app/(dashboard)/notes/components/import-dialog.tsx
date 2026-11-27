@@ -193,7 +193,7 @@ function Instructions({
       </div>
 
       <p className="nt-imp-limits">
-        Limits: {MAX_NODES.toLocaleString()} nodes · {MAX_DEPTH} depth · body ≤ {bodyK} k · JSON ≤ {mb} MB
+        Limits: {MAX_NODES.toLocaleString()} nodes · {MAX_DEPTH} depth · body ≤ {bodyK} k · JSON ≤ {mb} MB
       </p>
 
     <details className="nt-imp-help" open>
