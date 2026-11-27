@@ -17,7 +17,7 @@ export async function refreshGithub(): Promise<{ ok: boolean; error?: string }> 
     const res = await fetch(`${site}/api/github/refresh`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ secret }),
+      body: JSON.stringify({ secret, force: true }),
       cache: "no-store",
     });
     if (res.ok) {

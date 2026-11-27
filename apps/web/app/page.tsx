@@ -130,7 +130,10 @@ export default async function Home() {
           body: JSON.stringify({ secret }),
           signal: AbortSignal.timeout(20_000),
         });
-      if ((await post('/api/github/refresh')).ok) await post('/api/revalidate');
+      const refresh = await post('/api/github/refresh');
+      if (!refresh.ok) return;
+      const result = (await refresh.json().catch(() => null)) as { refreshed?: boolean } | null;
+      if (result?.refreshed) await post('/api/revalidate');
     });
   }
 
