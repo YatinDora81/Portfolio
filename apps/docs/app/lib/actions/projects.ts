@@ -5,6 +5,7 @@ import { getAdminFor } from "@/lib/guard";
 import { prisma } from "db";
 import { revalidatePath } from "next/cache";
 import { resolveBuild, resolveLifecycle } from "@/lib/lifecycle";
+import { auditDirectReorder, auditDirectRow, projectSnapshot } from "@/lib/audit-direct";
 
 
 interface ProjectData {
@@ -37,39 +38,48 @@ export async function createProject(data: ProjectData): Promise<Saved> {
   if (!build.ok) return { ok: false, error: build.error };
 
   const images = data.images.filter(Boolean);
-  const { _max } = await prisma.project.aggregate({ _max: { sortOrder: true } });
-  const count = (_max.sortOrder ?? -1) + 1;
-  await prisma.project.create({
-    data: {
-      title: data.title,
-      summary: data.summary,
-      github: data.github || null,
-      live: data.live || null,
-      logoUrl: data.logoUrl || null,
-      sortOrder: count,
-      status: lifecycle.status,
-      publishAt: lifecycle.publishAt,
-      publishedAt: lifecycle.status === "PUBLISHED" ? new Date() : null,
-      buildState: build.buildState,
-      buildVersion: build.buildVersion,
-      etaLabel: build.etaLabel,
-      gallery: {
-        create: images.map((externalUrl, sortOrder) => ({ externalUrl, sortOrder })),
+  await prisma.$transaction(async (tx) => {
+    const { _max } = await tx.project.aggregate({ _max: { sortOrder: true } });
+    const count = (_max.sortOrder ?? -1) + 1;
+    const created = await tx.project.create({
+      data: {
+        title: data.title,
+        summary: data.summary,
+        github: data.github || null,
+        live: data.live || null,
+        logoUrl: data.logoUrl || null,
+        sortOrder: count,
+        status: lifecycle.status,
+        publishAt: lifecycle.publishAt,
+        publishedAt: lifecycle.status === "PUBLISHED" ? new Date() : null,
+        buildState: build.buildState,
+        buildVersion: build.buildVersion,
+        etaLabel: build.etaLabel,
+        gallery: {
+          create: images.map((externalUrl, sortOrder) => ({ externalUrl, sortOrder })),
+        },
+        skills: {
+          create: data.skillIds.map((skillId, sortOrder) => ({ skillId, sortOrder })),
+        },
+        bullets: {
+          create: data.bullets.map((b) => ({ content: b.content, sortOrder: b.sortOrder })),
+        },
+        milestones: {
+          create: build.milestones.map((m) => ({
+            label: m.label,
+            state: m.state,
+            sortOrder: m.sortOrder,
+          })),
+        },
       },
-      skills: {
-        create: data.skillIds.map((skillId, sortOrder) => ({ skillId, sortOrder })),
-      },
-      bullets: {
-        create: data.bullets.map((b) => ({ content: b.content, sortOrder: b.sortOrder })),
-      },
-      milestones: {
-        create: build.milestones.map((m) => ({
-          label: m.label,
-          state: m.state,
-          sortOrder: m.sortOrder,
-        })),
-      },
-    },
+    });
+    await auditDirectRow(tx, admin, {
+      entity: "project",
+      rowId: created.id,
+      rowLabel: data.title,
+      kind: "CREATE",
+      after: await projectSnapshot(tx, created.id),
+    });
   });
   revalidatePath("/projects");
   return { ok: true };
@@ -88,7 +98,7 @@ export async function updateProject(id: string, data: ProjectData): Promise<Save
   const images = data.images.filter(Boolean);
 
   await prisma.$transaction(async (tx) => {
-    const current = await tx.project.findUnique({ where: { id }, select: { publishedAt: true } });
+    const prior = await projectSnapshot(tx, id);
 
     await tx.project.update({
       where: { id },
@@ -103,7 +113,7 @@ export async function updateProject(id: string, data: ProjectData): Promise<Save
         buildState: build.buildState,
         buildVersion: build.buildVersion,
         etaLabel: build.etaLabel,
-        ...(lifecycle.status === "PUBLISHED" && current?.publishedAt == null
+        ...(lifecycle.status === "PUBLISHED" && prior?.publishedAt == null
           ? { publishedAt: new Date() }
           : {}),
       },
@@ -190,15 +200,39 @@ export async function updateProject(id: string, data: ProjectData): Promise<Save
 export async function deleteProject(id: string) {
   const admin = await getAdminFor();
   if (!admin) return { ok: false, error: "Unauthorized" };
-  await prisma.project.delete({ where: { id } });
+  await prisma.$transaction(async (tx) => {
+    const before = await projectSnapshot(tx, id);
+    await tx.project.delete({ where: { id } });
+    if (before) {
+      await auditDirectRow(tx, admin, {
+        entity: "project",
+        rowId: id,
+        rowLabel: String(before.title),
+        kind: "DELETE",
+        before,
+      });
+    }
+  });
   revalidatePath("/projects");
 }
 
 export async function reorderProjects(ids: string[]) {
   const admin = await getAdminFor();
   if (!admin) return { ok: false, error: "Unauthorized" };
-  await prisma.$transaction(
-    ids.map((id, sortOrder) => prisma.project.update({ where: { id }, data: { sortOrder } }))
-  );
+  await prisma.$transaction(async (tx) => {
+    const rows = await tx.project.findMany({
+      orderBy: { sortOrder: "asc" },
+      select: { id: true, title: true },
+    });
+    for (const [sortOrder, id] of ids.entries()) {
+      await tx.project.update({ where: { id }, data: { sortOrder } });
+    }
+    await auditDirectReorder(tx, admin, {
+      entity: "project",
+      before: rows.map((r) => r.id),
+      after: ids,
+      labels: new Map(rows.map((r) => [r.id, r.title])),
+    });
+  });
   revalidatePath("/projects");
 }

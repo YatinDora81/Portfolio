@@ -8,6 +8,7 @@ import { publishDueContent } from "db/publish-due";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { blogTags, projectTags, tags } from "@repo/shared/tags";
+import { auditDirectRow, blogSnapshot, projectSnapshot } from "@/lib/audit-direct";
 import { revalidate } from "@/lib/revalidation";
 import type { RevalidateResult } from "@/lib/revalidation";
 
@@ -174,27 +175,36 @@ export async function publishBlogNow(id: string): Promise<StatusResult> {
     };
   }
 
-  const blog = await prisma.blog.findUnique({
-    where: { id: parsed.data.id },
-    select: { slug: true, publishedAt: true },
-  });
-  if (!blog) return { ok: false, revalidated: false, error: "No blog with that id." };
-
   const now = new Date();
-  const updated = await prisma.blog.updateMany({
-    where: { id: parsed.data.id },
-    data: {
-      status: "PUBLISHED",
-      publishAt: null,
-      ...publishStamp(blog.publishedAt, now),
-    },
+  const outcome = await prisma.$transaction(async (tx) => {
+    const blog = await blogSnapshot(tx, parsed.data.id);
+    if (!blog) return "missing" as const;
+
+    const updated = await tx.blog.updateMany({
+      where: { id: parsed.data.id },
+      data: {
+        status: "PUBLISHED",
+        publishAt: null,
+        ...publishStamp(blog.publishedAt, now),
+      },
+    });
+    if (updated.count === 0) return "gone" as const;
+
+    await auditDirectRow(tx, admin, {
+      entity: "blog",
+      rowId: parsed.data.id,
+      rowLabel: blog.title,
+      kind: "UPDATE",
+      before: blog,
+      after: await blogSnapshot(tx, parsed.data.id),
+    });
+    return blog;
   });
 
-  if (updated.count === 0) {
-    return { ok: false, revalidated: false, error: "That blog no longer exists." };
-  }
+  if (outcome === "missing") return { ok: false, revalidated: false, error: "No blog with that id." };
+  if (outcome === "gone") return { ok: false, revalidated: false, error: "That blog no longer exists." };
 
-  return finishBlog(parsed.data.id, blog.slug, admin.id, "CONTENT_SAVE");
+  return finishBlog(parsed.data.id, outcome.slug, admin.id, "CONTENT_SAVE");
 }
 
 export async function publishProjectNow(id: string): Promise<StatusResult> {
@@ -210,25 +220,34 @@ export async function publishProjectNow(id: string): Promise<StatusResult> {
     };
   }
 
-  const project = await prisma.project.findUnique({
-    where: { id: parsed.data.id },
-    select: { publishedAt: true },
-  });
-  if (!project) return { ok: false, revalidated: false, error: "No project with that id." };
-
   const now = new Date();
-  const updated = await prisma.project.updateMany({
-    where: { id: parsed.data.id },
-    data: {
-      status: "PUBLISHED",
-      publishAt: null,
-      ...publishStamp(project.publishedAt, now),
-    },
+  const outcome = await prisma.$transaction(async (tx) => {
+    const project = await projectSnapshot(tx, parsed.data.id);
+    if (!project) return "missing" as const;
+
+    const updated = await tx.project.updateMany({
+      where: { id: parsed.data.id },
+      data: {
+        status: "PUBLISHED",
+        publishAt: null,
+        ...publishStamp(project.publishedAt, now),
+      },
+    });
+    if (updated.count === 0) return "gone" as const;
+
+    await auditDirectRow(tx, admin, {
+      entity: "project",
+      rowId: parsed.data.id,
+      rowLabel: project.title,
+      kind: "UPDATE",
+      before: project,
+      after: await projectSnapshot(tx, parsed.data.id),
+    });
+    return "ok" as const;
   });
 
-  if (updated.count === 0) {
-    return { ok: false, revalidated: false, error: "That project no longer exists." };
-  }
+  if (outcome === "missing") return { ok: false, revalidated: false, error: "No project with that id." };
+  if (outcome === "gone") return { ok: false, revalidated: false, error: "That project no longer exists." };
 
   return finishProject(parsed.data.id, admin.id, "CONTENT_SAVE");
 }
@@ -252,27 +271,36 @@ export async function setBlogStatus(input: {
 
   const { id, status, publishAt } = parsed.data;
 
-  const blog = await prisma.blog.findUnique({
-    where: { id },
-    select: { slug: true, publishedAt: true },
-  });
-  if (!blog) return { ok: false, revalidated: false, error: "No blog with that id." };
-
   const now = new Date();
-  const updated = await prisma.blog.updateMany({
-    where: { id },
-    data: {
-      status,
-      ...(publishAt === undefined ? {} : { publishAt }),
-      ...(status === "PUBLISHED" ? publishStamp(blog.publishedAt, now) : {}),
-    },
+  const outcome = await prisma.$transaction(async (tx) => {
+    const blog = await blogSnapshot(tx, id);
+    if (!blog) return "missing" as const;
+
+    const updated = await tx.blog.updateMany({
+      where: { id },
+      data: {
+        status,
+        ...(publishAt === undefined ? {} : { publishAt }),
+        ...(status === "PUBLISHED" ? publishStamp(blog.publishedAt, now) : {}),
+      },
+    });
+    if (updated.count === 0) return "gone" as const;
+
+    await auditDirectRow(tx, admin, {
+      entity: "blog",
+      rowId: id,
+      rowLabel: blog.title,
+      kind: "UPDATE",
+      before: blog,
+      after: await blogSnapshot(tx, id),
+    });
+    return blog;
   });
 
-  if (updated.count === 0) {
-    return { ok: false, revalidated: false, error: "That blog no longer exists." };
-  }
+  if (outcome === "missing") return { ok: false, revalidated: false, error: "No blog with that id." };
+  if (outcome === "gone") return { ok: false, revalidated: false, error: "That blog no longer exists." };
 
-  return finishBlog(id, blog.slug, admin.id, "CONTENT_SAVE");
+  return finishBlog(id, outcome.slug, admin.id, "CONTENT_SAVE");
 }
 
 export async function setProjectStatus(input: {
@@ -294,25 +322,34 @@ export async function setProjectStatus(input: {
 
   const { id, status, publishAt } = parsed.data;
 
-  const project = await prisma.project.findUnique({
-    where: { id },
-    select: { publishedAt: true },
-  });
-  if (!project) return { ok: false, revalidated: false, error: "No project with that id." };
-
   const now = new Date();
-  const updated = await prisma.project.updateMany({
-    where: { id },
-    data: {
-      status,
-      ...(publishAt === undefined ? {} : { publishAt }),
-      ...(status === "PUBLISHED" ? publishStamp(project.publishedAt, now) : {}),
-    },
+  const outcome = await prisma.$transaction(async (tx) => {
+    const project = await projectSnapshot(tx, id);
+    if (!project) return "missing" as const;
+
+    const updated = await tx.project.updateMany({
+      where: { id },
+      data: {
+        status,
+        ...(publishAt === undefined ? {} : { publishAt }),
+        ...(status === "PUBLISHED" ? publishStamp(project.publishedAt, now) : {}),
+      },
+    });
+    if (updated.count === 0) return "gone" as const;
+
+    await auditDirectRow(tx, admin, {
+      entity: "project",
+      rowId: id,
+      rowLabel: project.title,
+      kind: "UPDATE",
+      before: project,
+      after: await projectSnapshot(tx, id),
+    });
+    return "ok" as const;
   });
 
-  if (updated.count === 0) {
-    return { ok: false, revalidated: false, error: "That project no longer exists." };
-  }
+  if (outcome === "missing") return { ok: false, revalidated: false, error: "No project with that id." };
+  if (outcome === "gone") return { ok: false, revalidated: false, error: "That project no longer exists." };
 
   return finishProject(id, admin.id, "CONTENT_SAVE");
 }

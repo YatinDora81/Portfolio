@@ -563,6 +563,7 @@ enum AuditSurface {
   STAGING @map("staging")
   PUBLISH @map("publish")
   SCRIPT  @map("script")
+  DIRECT  @map("direct")
 }
 
 enum PublishState {
