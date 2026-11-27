@@ -1,14 +1,19 @@
 import type { ReactNode } from "react";
+import { HtmlPreview, type HtmlPreviewView } from "./html-preview";
 
 export function renderMarkdown(src: string): ReactNode {
   return <>{blocks(src.replace(/\r\n?/g, "\n").split("\n"))}</>;
 }
 
 const FENCE = /^ {0,3}```/;
+const PREVIEW = /^ {0,3}```html[ \t]+preview\b[ \t]*(?:(code|split)\b[ \t]*)?(.*)$/i;
 const HEADING = /^ {0,3}(#{1,6})\s+(.*)$/;
 const BULLET = /^ {0,3}[-*]\s+(.*)$/;
 const ORDERED = /^ {0,3}(\d{1,9})[.)]\s+(.*)$/;
 const QUOTE = /^ {0,3}>\s?(.*)$/;
+const TABLE_ROW = /^\s*\|.+\|\s*$/;
+const RULE = /^ {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/;
+const SEP_CELL = /^:?-+:?$/;
 
 const OPEN = /^ {0,3}:::[ \t]*(quiz|details|note|tip|warn)\b[ \t]*(.*)$/i;
 const CLOSE = /^ {0,3}:::[ \t]*$/;
@@ -45,6 +50,7 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
     }
 
     if (FENCE.test(line)) {
+      const preview = PREVIEW.exec(line);
       const body: string[] = [];
       i++;
       while (i < lines.length && !FENCE.test(lines[i] ?? "")) {
@@ -52,11 +58,25 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
         i++;
       }
       i++;
-      out.push(
-        <pre key={key}>
-          <code>{body.join("\n")}</code>
-        </pre>,
-      );
+      const src = body.join("\n");
+      if (preview) {
+        const view = ((preview[1] ?? "preview").toLowerCase() || "preview") as HtmlPreviewView;
+        const title = (preview[2] ?? "").trim() || "untitled.html";
+        out.push(
+          <HtmlPreview
+            key={`${key}-${hash(`${view}${title}${src}`)}`}
+            title={title}
+            src={src}
+            view={view}
+          />,
+        );
+      } else {
+        out.push(
+          <pre key={key}>
+            <code>{src}</code>
+          </pre>,
+        );
+      }
       continue;
     }
 
@@ -132,10 +152,29 @@ function blocks(lines: string[], depth = 0): ReactNode[] {
       continue;
     }
 
+    if (RULE.test(line)) {
+      out.push(<hr key={key} />);
+      i++;
+      continue;
+    }
+
+    if (isTableStart(lines, i)) {
+      const head = splitCells(lines[i] ?? "");
+      const align = parseAlign(lines[i + 1] ?? "");
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && TABLE_ROW.test(lines[i] ?? "")) {
+        rows.push(splitCells(lines[i] ?? ""));
+        i++;
+      }
+      out.push(table(head, align, rows, key));
+      continue;
+    }
+
     const para: string[] = [];
     while (i < lines.length) {
       const l = lines[i] ?? "";
-      if (!l.trim() || opensBlock(l)) break;
+      if (!l.trim() || opensBlock(l) || isTableStart(lines, i)) break;
       para.push(l);
       i++;
     }
@@ -152,7 +191,70 @@ function opensBlock(line: string): boolean {
     BULLET.test(line) ||
     ORDERED.test(line) ||
     QUOTE.test(line) ||
-    OPEN.test(line)
+    OPEN.test(line) ||
+    RULE.test(line)
+  );
+}
+
+function isTableStart(lines: string[], i: number): boolean {
+  const head = lines[i] ?? "";
+  const sep = lines[i + 1] ?? "";
+  if (!TABLE_ROW.test(head) || !sep.includes("|") || !sep.includes("-")) return false;
+  const cells = splitCells(sep);
+  return cells.length > 0 && cells.every((c) => SEP_CELL.test(c) && c.includes("-"));
+}
+
+function splitCells(line: string): string[] {
+  const raw = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  return raw.split("|").map((c) => c.trim());
+}
+
+function parseAlign(line: string): ("left" | "center" | "right" | null)[] {
+  return splitCells(line).map((cell) => {
+    const left = cell.startsWith(":");
+    const right = cell.endsWith(":");
+    if (left && right) return "center";
+    if (right) return "right";
+    if (left) return "left";
+    return null;
+  });
+}
+
+function table(
+  head: string[],
+  align: (("left" | "center" | "right" | null) | undefined)[],
+  rows: string[][],
+  key: string,
+): ReactNode {
+  const cols = Math.max(head.length, ...rows.map((r) => r.length), align.length);
+  const pad = (cells: string[]) =>
+    Array.from({ length: cols }, (_, n) => cells[n] ?? "");
+
+  return (
+    <div key={key} className="nt-table">
+      <table>
+        <thead>
+          <tr>
+            {pad(head).map((cell, n) => (
+              <th key={n} style={align[n] ? { textAlign: align[n]! } : undefined}>
+                {inline(cell, `${key}h${n}`)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, r) => (
+            <tr key={r}>
+              {pad(row).map((cell, n) => (
+                <td key={n} style={align[n] ? { textAlign: align[n]! } : undefined}>
+                  {inline(cell, `${key}r${r}c${n}`)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

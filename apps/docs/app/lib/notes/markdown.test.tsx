@@ -33,6 +33,40 @@ describe("renderMarkdown · blocks", () => {
   test("> is a blockquote", () => {
     expect(html("> quoted\n> still")).toBe("<blockquote>quoted<br/>still</blockquote>");
   });
+
+  test("--- is a horizontal rule", () => {
+    expect(html("above\n\n---\n\nbelow")).toBe("<p>above</p><hr/><p>below</p>");
+  });
+});
+
+describe("renderMarkdown · tables", () => {
+  test("a pipe table becomes a real table", () => {
+    const out = html("| A | B |\n| --- | --- |\n| 1 | 2 |");
+    expect(out).toContain('class="nt-table"');
+    expect(out).toContain("<th>A</th>");
+    expect(out).toContain("<th>B</th>");
+    expect(out).toContain("<td>1</td>");
+    expect(out).toContain("<td>2</td>");
+  });
+
+  test("alignment markers become text-align styles", () => {
+    const out = html("| L | C | R |\n| :--- | :---: | ---: |\n| a | b | c |");
+    expect(out).toContain('style="text-align:left"');
+    expect(out).toContain('style="text-align:center"');
+    expect(out).toContain('style="text-align:right"');
+  });
+
+  test("inline markup still works inside cells", () => {
+    const out = html("| Name |\n| --- |\n| **bold** and `code` |");
+    expect(out).toContain("<strong>bold</strong>");
+    expect(out).toContain("<code>code</code>");
+  });
+
+  test("a table interrupts the paragraph above it", () => {
+    const out = html("intro\n| A |\n| --- |\n| 1 |");
+    expect(out).toContain("<p>intro</p>");
+    expect(out).toContain('class="nt-table"');
+  });
 });
 
 describe("renderMarkdown · fenced code", () => {
@@ -57,6 +91,58 @@ describe("renderMarkdown · fenced code", () => {
 
   test("an unclosed fence still renders as code rather than swallowing nothing", () => {
     expect(html("```\nstranded")).toBe("<pre><code>stranded</code></pre>");
+  });
+
+  test("a plain html fence stays code, so existing notes do not suddenly run", () => {
+    const out = html("```html\n<div>hi</div>\n```");
+    expect(out).toBe("<pre><code>&lt;div&gt;hi&lt;/div&gt;</code></pre>");
+    expect(out).not.toContain("nt-html");
+  });
+});
+
+describe("renderMarkdown · html preview", () => {
+  test("```html preview becomes a live block, not a pre", () => {
+    const out = html("```html preview demo.html\n<div class=\"box\">hi</div>\n```");
+    expect(out).toContain('class="nt-html"');
+    expect(out).toContain("demo.html");
+    expect(out).toContain("&lt;div class=&quot;box&quot;&gt;hi&lt;/div&gt;");
+    expect(out).not.toMatch(/<pre><code><div/);
+  });
+
+  test("split and code pick the first tab", () => {
+    expect(html("```html preview split a.html\nx\n```")).toContain('data-view="split"');
+    expect(html("```html preview code b.html\nx\n```")).toContain('data-view="code"');
+    expect(html("```html preview c.html\nx\n```")).toContain('data-view="preview"');
+  });
+
+  test("a missing name falls back to untitled.html", () => {
+    expect(html("```html preview\n<p>x</p>\n```")).toContain("untitled.html");
+  });
+
+  test("the iframe is sandboxed and cannot reach the parent origin", () => {
+    const out = html("```html preview x.html\n<p>x</p>\n```");
+    expect(out).toContain('sandbox="allow-scripts"');
+    expect(out).not.toContain("allow-same-origin");
+  });
+
+  test("a preview fence inside a callout still becomes a live block", () => {
+    const out = html("::: tip\n```html preview nested.html\n<p>n</p>\n```\n:::");
+    expect(out).toContain('class="nt-call tip"');
+    expect(out).toContain("nested.html");
+    expect(out).toContain('class="nt-html"');
+  });
+
+  test("existing quizzes and fences still render next to a preview", () => {
+    const src = [
+      "intro",
+      "```ts\nconst a = 1;\n```",
+      "```html preview live.html\n<p>ok</p>\n```",
+      "::: quiz Q?\n+ yes\n- no\n:::",
+    ].join("\n\n");
+    const out = html(src);
+    expect(out).toContain("<pre><code>const a = 1;</code></pre>");
+    expect(out).toContain("live.html");
+    expect(out).toContain('class="nt-q"');
   });
 });
 
