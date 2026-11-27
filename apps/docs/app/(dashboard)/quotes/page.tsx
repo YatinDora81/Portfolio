@@ -5,7 +5,8 @@ import { QuotesTable } from "./table";
 import { StagedQuotesPreview } from "@/components/preview/staged";
 import { IconArrowUpRight } from "@tabler/icons-react";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
+import { env } from "@repo/config/env";
+const SITE = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
 
 function dayOfYearUTC(ms: number) {
   const d = new Date(ms);

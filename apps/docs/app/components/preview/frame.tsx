@@ -4,9 +4,8 @@ import { useEffect, useState } from "react";
 import { IconDeviceDesktop, IconDeviceMobile, IconEye, IconLock } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 
-const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in")
-  .replace(/^https?:\/\//, "")
-  .replace(/\/+$/, "");
+import { publicSiteHost } from "@/lib/public-site";
+const SITE_HOST = publicSiteHost();
 
 type PreviewWidth = "mobile" | "desktop";
 const WIDTH_KEY = "admin-preview-width";

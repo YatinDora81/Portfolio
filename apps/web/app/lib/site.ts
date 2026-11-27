@@ -1,6 +1,9 @@
 // www is the canonical origin, the apex redirects to it
+const DEFAULT_SITE_URL =
+  process.env.NODE_ENV === "production" ? "https://www.yatindora.in" : "http://localhost:3000";
+
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "https://www.yatindora.in";
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? DEFAULT_SITE_URL;
 
 export const SITE_NAME = "Yatin Dora";
 

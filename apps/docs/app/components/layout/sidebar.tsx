@@ -7,7 +7,8 @@ import { NAV_GROUPS, navMark, type NavLink as NavLinkType } from "@/lib/nav";
 import { logout } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
+import { publicSiteUrl } from "@/lib/public-site";
+const SITE = publicSiteUrl();
 const SITE_HOST = SITE.replace(/^https?:\/\//, "");
 
 function NavBtn({ x, active, unread, onNavigate }: {

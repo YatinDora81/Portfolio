@@ -1,3 +1,4 @@
+import { env } from "@repo/config/env";
 import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import Link from "next/link";
@@ -14,7 +15,7 @@ import {
 } from "@tabler/icons-react";
 import { PreviewFrame, ExperiencePreview } from "@/components/preview";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
+const SITE = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
 
 const DEFAULT_VISIBLE_BULLETS = 4;
 

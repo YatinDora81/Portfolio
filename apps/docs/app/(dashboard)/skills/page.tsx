@@ -5,7 +5,8 @@ import { SkillsTable } from "./table";
 import { StagedSkillsPreview } from "@/components/preview/staged";
 import { IconArrowUpRight } from "@tabler/icons-react";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
+import { env } from "@repo/config/env";
+const SITE = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
 
 export default async function SkillsPage() {
   await requirePageAdmin();

@@ -1,3 +1,4 @@
+import { env } from "@repo/config/env";
 import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import type { ContentStatus } from "db";
@@ -24,7 +25,7 @@ import { ProjectsSections } from "./sections";
 
 export const dynamic = "force-dynamic";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
+const SITE = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
 
 function galleryUrls(gallery: { externalUrl: string | null; asset: { url: string } | null }[]): string[] {
   return gallery.map((img) => img.externalUrl ?? img.asset?.url ?? "").filter(Boolean);

@@ -8,7 +8,8 @@ import { searchNotes, type PaletteHit } from "@/lib/actions/notes-search";
 import { CONF_LABELS } from "@/lib/notes/query";
 import { cn } from "@/lib/utils";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
+import { publicSiteUrl } from "@/lib/public-site";
+const SITE = publicSiteUrl();
 
 interface PalItem {
   label: string;

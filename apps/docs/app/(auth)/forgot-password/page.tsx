@@ -1,5 +1,7 @@
 "use client";
 
+import { publicSiteHost } from "@/lib/public-site";
+
 import { useState } from "react";
 import Link from "next/link";
 import { forgotPassword } from "@/lib/actions/auth";
@@ -12,9 +14,7 @@ import {
   IconClock,
 } from "@tabler/icons-react";
 
-const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in")
-  .replace(/\/$/, "")
-  .replace(/^https?:\/\//, "");
+const SITE_HOST = publicSiteHost();
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");

@@ -1,5 +1,7 @@
 "use client";
 
+import { publicSiteHost } from "@/lib/public-site";
+
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -15,9 +17,7 @@ import {
   IconShieldCheck,
 } from "@tabler/icons-react";
 
-const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in")
-  .replace(/\/$/, "")
-  .replace(/^https?:\/\//, "");
+const SITE_HOST = publicSiteHost();
 
 type Mode = "password" | "otp-send" | "otp-verify";
 

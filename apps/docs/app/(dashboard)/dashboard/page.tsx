@@ -1,3 +1,4 @@
+import { env } from "@repo/config/env";
 import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { publicContentWhere } from "db/visibility";
@@ -12,7 +13,7 @@ import {
   IconSettings2, IconArrowUpRight, IconUser, IconQuote, IconTag, IconLink,
 } from "@tabler/icons-react";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
+const SITE = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
 const SITE_HOST = SITE.replace(/^https?:\/\//, "");
 
 async function liveHeroTitleCount() {

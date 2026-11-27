@@ -1,5 +1,7 @@
 "use client";
 
+import { publicSiteUrl } from "@/lib/public-site";
+
 import { useState, useTransition } from "react";
 import { usePathname } from "next/navigation";
 import {
@@ -16,7 +18,7 @@ import ThemeMenu from "@/components/theme-menu";
 import { matchNav } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
+const SITE = publicSiteUrl();
 
 export function TopBar({ user, onBurger, onPalette, railed, onRail, toast }: {
   user: { userId: string; email: string; role: string };

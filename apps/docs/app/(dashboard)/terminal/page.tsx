@@ -1,3 +1,4 @@
+import { env } from "@repo/config/env";
 import { requirePageAdmin } from "@/lib/guard";
 import Link from "next/link";
 import { prisma } from "db";
@@ -13,7 +14,7 @@ import {
   IconArrowUpRight, IconLock,
 } from "@tabler/icons-react";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
+const SITE = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
 
 const KIND_LABEL: Record<string, string> = {
   nav: "Navigation · moves you to a section",

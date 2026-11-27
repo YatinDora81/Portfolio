@@ -1,5 +1,7 @@
 "use client";
 
+import { publicSiteHost } from "@/lib/public-site";
+
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -16,9 +18,7 @@ import {
   IconKey,
 } from "@tabler/icons-react";
 
-const SITE_HOST = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in")
-  .replace(/\/$/, "")
-  .replace(/^https?:\/\//, "");
+const SITE_HOST = publicSiteHost();
 
 function ResetForm() {
   const searchParams = useSearchParams();

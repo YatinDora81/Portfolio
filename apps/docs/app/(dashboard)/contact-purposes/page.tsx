@@ -7,7 +7,8 @@ import { readGithubLedger } from "./github-ledger";
 import { GithubTile } from "./github-tile";
 import { ContactSections } from "./sections";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/+$/, "");
+import { env } from "@repo/config/env";
+const SITE = env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
 
 export default async function ContactPurposesPage() {
   await requirePageAdmin();

@@ -5,7 +5,8 @@ import { PageHeader } from "@/components/shared/page-header";
 import { configValues, keysFor } from "@/lib/site-config-keys";
 import { BackgroundConsole } from "./layer-card";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/+$/, "");
+import { env } from "@repo/config/env";
+const SITE = env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
 
 export default async function BackgroundPage() {
   await requirePageAdmin();

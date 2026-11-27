@@ -1,3 +1,4 @@
+import { env } from "@repo/config/env";
 import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import type { ContentStatus } from "db";
@@ -21,7 +22,7 @@ import { cn, cdnUrl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
+const SITE = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
 
 // zone named so SSR and hydration emit identical characters
 const dateFmt = new Intl.DateTimeFormat("en-GB", {

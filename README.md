@@ -431,6 +431,12 @@ bun run hero:v2        # optional: install v2 hero content
 bun run dev            # web on :3000, admin on :3001
 ```
 
+For local work, set `NEXT_PUBLIC_SITE_URL="http://localhost:3000"` in both
+`apps/web/.env` and `apps/docs/.env`. If it is unset, development defaults to
+`http://localhost:3000` (production builds still default to `https://www.yatindora.in`).
+Without an explicit value, a local admin would otherwise revalidate and preview
+against the wrong origin.
+
 ### Scripts
 
 ```bash

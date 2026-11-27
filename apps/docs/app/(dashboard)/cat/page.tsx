@@ -1,3 +1,4 @@
+import { env } from "@repo/config/env";
 import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { PageHeader } from "@/components/shared/page-header";
@@ -8,7 +9,7 @@ import {
   IconArrowNarrowDown, IconArrowUpRight, IconPaw, IconTerminal2,
 } from "@tabler/icons-react";
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/+$/, "");
+const SITE_URL = env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
 
 const SURFACES = [
   {

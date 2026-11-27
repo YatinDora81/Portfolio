@@ -1,9 +1,10 @@
 import "server-only";
+import { env } from "@repo/config/env";
 import QRCode from "qrcode";
 import { prisma } from "db";
 import { publicContentWhere } from "db/visibility";
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
+const SITE = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
 
 export function shortUrl(slug: string): string {
   return `${SITE}/r/${slug}`;

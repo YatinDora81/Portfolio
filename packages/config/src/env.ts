@@ -6,13 +6,16 @@ function blankIsUnset<T extends z.ZodTypeAny>(schema: T) {
   return z.preprocess((v) => (v === "" ? undefined : v), schema);
 }
 
+const DEFAULT_SITE_URL =
+  process.env.NODE_ENV === "production" ? "https://www.yatindora.in" : "http://localhost:3000";
+
 const serverSchema = z
   .object({
     DATABASE_URL: z.string().min(1),
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 
     REVALIDATE_SECRET: z.string().min(32),
-    NEXT_PUBLIC_SITE_URL: z.string().url().default("https://www.yatindora.in"),
+    NEXT_PUBLIC_SITE_URL: z.string().url().default(DEFAULT_SITE_URL),
 
     JWT_SECRET: blankIsUnset(z.string().min(32).optional()),
     SMTP_EMAIL: blankIsUnset(z.string().email().optional()),
