@@ -1,5 +1,4 @@
 import { Prisma, prisma } from 'db';
-import { env } from '@repo/config/env';
 import {
   bestStreak,
   buildWeeks,
@@ -109,12 +108,9 @@ export async function refreshGithubActivity(handle: string): Promise<boolean> {
   let total: number;
 
   try {
-    const headers: HeadersInit = {};
-    if (env.GITHUB_TOKEN) headers.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
     const res = await fetch(`${API}/${encodeURIComponent(handle)}?y=last`, {
       cache: 'no-store',
       signal: AbortSignal.timeout(6_000),
-      headers,
     });
     if (!res.ok) return false;
 
