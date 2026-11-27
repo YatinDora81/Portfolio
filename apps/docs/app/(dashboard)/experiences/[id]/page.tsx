@@ -1,9 +1,11 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { notFound } from "next/navigation";
 import { utcToMonthInput } from "@/lib/lifecycle";
 import { ExperienceForm } from "../form";
 
 export default async function EditExperiencePage({ params }: { params: Promise<{ id: string }> }) {
+  await requirePageAdmin();
   const { id } = await params;
   const experience = await prisma.experience.findUnique({
     where: { id },

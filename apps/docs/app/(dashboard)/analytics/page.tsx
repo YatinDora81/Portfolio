@@ -1,11 +1,10 @@
-import { redirect } from "next/navigation";
+import { requirePageAdmin } from "@/lib/guard";
 import { catchUpRollups } from "db/rollup";
 import { logger } from "@repo/shared/logger";
 import { toDateKey, utcDayStart } from "@repo/shared/dates";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardHead } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { getSession } from "@/lib/session";
 import { longDayLabel, readAnalytics, WINDOWS, type WindowDays } from "@/lib/analytics-read";
 import { SectionPanels, SummaryStatus, WindowPicker } from "./parts";
 import { ChannelChart, ChannelLegend, TrafficChart, TrafficLegend } from "./charts";
@@ -29,9 +28,7 @@ export default async function AnalyticsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
-
+  await requirePageAdmin();
   const days = parseWindow((await searchParams).days);
 
   let caughtUp = { processed: 0, remaining: 0, error: null as string | null };

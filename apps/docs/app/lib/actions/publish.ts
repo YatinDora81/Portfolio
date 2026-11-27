@@ -1,17 +1,18 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { env } from "@repo/config/env";
-import { getSession } from "@/lib/session";
 import { recordPublish } from "@/lib/audit-writer";
 import { revalidate } from "@/lib/revalidation";
 
 export async function publishSite(opts?: { eventId?: string }): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   if (!env.REVALIDATE_SECRET) {
     const miss = { ok: false, error: "REVALIDATE_SECRET isn't set on the admin app." };
-    await recordPublish(session, opts?.eventId, miss);
+    await recordPublish({ userId: admin.id, email: admin.email, role: admin.role }, opts?.eventId, miss);
     return miss;
   }
 
@@ -20,7 +21,7 @@ export async function publishSite(opts?: { eventId?: string }): Promise<{ ok: bo
     // an empty request revalidates the whole site
     const res = await revalidate({
       trigger: opts?.eventId ? "CONTENT_SAVE" : "MANUAL",
-      actorId: session.userId,
+      actorId: admin.id,
     });
     outcome = res.ok
       ? { ok: true }
@@ -32,6 +33,6 @@ export async function publishSite(opts?: { eventId?: string }): Promise<{ ok: bo
     outcome = { ok: false, error: e instanceof Error ? e.message : "Could not reach the site." };
   }
 
-  await recordPublish(session, opts?.eventId, outcome);
+  await recordPublish({ userId: admin.id, email: admin.email, role: admin.role }, opts?.eventId, outcome);
   return outcome;
 }

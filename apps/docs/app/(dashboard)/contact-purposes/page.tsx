@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import { PageHeader } from "@/components/shared/page-header";
@@ -9,6 +10,7 @@ import { ContactSections } from "./sections";
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/+$/, "");
 
 export default async function ContactPurposesPage() {
+  await requirePageAdmin();
   const [purposes, socialLinks, settings] = await Promise.all([
     prisma.contactPurpose.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
     prisma.socialLink.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),

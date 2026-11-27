@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import { PageHeader } from "@/components/shared/page-header";
@@ -7,6 +8,7 @@ import { BackgroundConsole } from "./layer-card";
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/+$/, "");
 
 export default async function BackgroundPage() {
+  await requirePageAdmin();
   const settings = await prisma.siteSettings.findUniqueOrThrow({ where: { id: 1 } });
 
   const values = configValues(settings);

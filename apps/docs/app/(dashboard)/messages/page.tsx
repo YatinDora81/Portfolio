@@ -1,12 +1,11 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import type { MessageStatus, Prisma } from "db";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { SPAM_THRESHOLD } from "@repo/shared/spam";
 import { IconMailOpened } from "@tabler/icons-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card } from "@/components/ui/card";
-import { getSession } from "@/lib/session";
 import { istLabel } from "@/lib/lifecycle";
 import { cn } from "@/lib/utils";
 import { TAB_KEYS, TAB_LABEL, isTab, type TabKey } from "./shared";
@@ -69,8 +68,7 @@ export default async function MessagesPage({
 }: {
   searchParams: Promise<{ tab?: string; id?: string; n?: string }>;
 }) {
-  if (!(await getSession())) redirect("/login");
-
+  await requirePageAdmin();
   const { tab: requestedTab, id: requestedId, n } = await searchParams;
   const pages = Math.min(Math.max(Number(n) || 1, 1), MAX_PAGES);
   const take = PAGE_SIZE * pages;

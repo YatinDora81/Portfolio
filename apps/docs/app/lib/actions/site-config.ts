@@ -1,8 +1,9 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma, type Prisma } from "db";
 import { revalidatePath } from "next/cache";
-import { getSession } from "@/lib/session";
 import {
   clampNumber, toBackgroundVersion, toNapStyle, toProjectsVersion,
 } from "@/lib/site-config-keys";
@@ -47,8 +48,8 @@ function validate(key: string, value: string): Prisma.SiteSettingsUpdateInput | 
 }
 
 export async function updateSiteConfig(entries: { key: string; value: string }[]) {
-  const session = await getSession();
-  if (!session) return;
+  const admin = await getAdminFor();
+  if (!admin) return;
 
   const data: Prisma.SiteSettingsUpdateInput = {};
   for (const { key, value } of entries) {

@@ -1,14 +1,11 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma } from "db";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/session";
 import { resolveLifecycle } from "@/lib/lifecycle";
 
-async function requireSession() {
-  if (!(await getSession())) redirect("/login");
-}
 
 type Saved = { ok: boolean; error?: string };
 
@@ -16,7 +13,8 @@ const readLifecycle = (formData: FormData) =>
   resolveLifecycle(formData.get("status"), formData.get("publishAtIst"));
 
 export async function createBlog(formData: FormData): Promise<Saved> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
 
   const lifecycle = readLifecycle(formData);
   if (!lifecycle.ok) return { ok: false, error: lifecycle.error };
@@ -43,7 +41,8 @@ export async function createBlog(formData: FormData): Promise<Saved> {
 }
 
 export async function updateBlog(id: string, formData: FormData): Promise<Saved> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
 
   const lifecycle = readLifecycle(formData);
   if (!lifecycle.ok) return { ok: false, error: lifecycle.error };
@@ -72,7 +71,8 @@ export async function updateBlog(id: string, formData: FormData): Promise<Saved>
 }
 
 export async function deleteBlog(id: string) {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   await prisma.blog.delete({ where: { id } });
   revalidatePath("/blogs");
 }

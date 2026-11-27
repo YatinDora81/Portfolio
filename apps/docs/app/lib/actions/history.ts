@@ -1,7 +1,8 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma } from "db";
-import { getSession } from "@/lib/session";
 
 export async function historyDetail(eventId: string): Promise<{
   ok: boolean;
@@ -11,8 +12,8 @@ export async function historyDetail(eventId: string): Promise<{
     redacted: boolean; truncated: boolean;
   }[];
 }> {
-  const session = await getSession();
-  if (!session) return { ok: false };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false };
   if (typeof eventId !== "string" || eventId === "") return { ok: false };
 
   const changes = await prisma.auditChange.findMany({

@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
@@ -24,6 +25,7 @@ function renderBullet(text: string) {
 }
 
 export default async function ExperiencesPage() {
+  await requirePageAdmin();
   const experiences = await prisma.experience.findMany({
     orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     include: {

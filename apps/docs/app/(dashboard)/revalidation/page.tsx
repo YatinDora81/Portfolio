@@ -1,7 +1,6 @@
-import { redirect } from "next/navigation";
+import { requirePageAdmin } from "@/lib/guard";
 import { ALL_KNOWN_TAGS } from "@repo/shared/tags";
 import { PageHeader } from "@/components/shared/page-header";
-import { getSession } from "@/lib/session";
 import { readHealth, readRecentLogs, readTagStates } from "@/lib/revalidation";
 import { findStaleContent } from "@/lib/stale";
 import { IconActivity, IconAlertTriangle, IconClockPause, IconGauge, IconChecks } from "@tabler/icons-react";
@@ -28,9 +27,7 @@ const stamp = (d: Date) => `${stampFmt.format(d)} IST`;
 const day = (d: Date) => `${dayFmt.format(d)} IST`;
 
 export default async function RevalidationPage() {
-  const session = await getSession();
-  if (!session) redirect("/login");
-
+  await requirePageAdmin();
   const [health, stale, logs, tagStates] = await Promise.all([
     readHealth(HEALTH_DAYS),
     findStaleContent(),

@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import type { ContentStatus } from "db";
 import Link from "next/link";
@@ -32,6 +33,7 @@ function galleryUrls(gallery: { externalUrl: string | null; asset: { url: string
 export default async function ProjectsPage({ searchParams }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  await requirePageAdmin();
   const { status: requested } = await searchParams;
   const active: ContentStatus | null = isContentStatus(requested) ? requested : null;
 

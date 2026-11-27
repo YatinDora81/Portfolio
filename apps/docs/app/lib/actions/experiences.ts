@@ -1,14 +1,11 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma } from "db";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/session";
 import { monthInputToUtc } from "@/lib/lifecycle";
 
-async function requireSession() {
-  if (!(await getSession())) redirect("/login");
-}
 
 interface ExperienceData {
   company: string;
@@ -38,7 +35,8 @@ function readPeriod(data: ExperienceData): { startedOn: Date; endedOn: Date | nu
 }
 
 export async function createExperience(data: ExperienceData) {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   const period = readPeriod(data);
   const { _max } = await prisma.experience.aggregate({ _max: { sortOrder: true } });
   const count = (_max.sortOrder ?? -1) + 1;
@@ -65,7 +63,8 @@ export async function createExperience(data: ExperienceData) {
 }
 
 export async function updateExperience(id: string, data: ExperienceData) {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   const period = readPeriod(data);
   await prisma.$transaction(async (tx) => {
     await tx.experience.update({
@@ -111,7 +110,8 @@ export async function updateExperience(id: string, data: ExperienceData) {
 }
 
 export async function deleteExperience(id: string) {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   await prisma.experience.delete({ where: { id } });
   revalidatePath("/experiences");
 }

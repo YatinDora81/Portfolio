@@ -1,14 +1,11 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { getAdminFor } from "@/lib/guard";
+
 import { env } from "@repo/config/env";
 import { createPreviewToken } from "@repo/shared/preview-token";
 import type { PreviewClaims } from "@repo/shared/preview-token";
-import { getSession } from "@/lib/session";
 
-async function requireSession() {
-  if (!(await getSession())) redirect("/login");
-}
 
 const NO_SECRET =
   "PREVIEW_SECRET is not configured in this environment, so preview links cannot be signed. " +
@@ -18,7 +15,8 @@ const NO_SECRET =
 export async function createPreviewLink(
   input: PreviewClaims
 ): Promise<{ ok: boolean; url?: string; error?: string }> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
 
   if (input.type === "Blog" && input.slug.trim() === "") {
     return { ok: false, error: "This post has no slug yet, so there is no page to preview." };
@@ -32,6 +30,7 @@ export async function createPreviewLink(
 }
 
 export async function previewLinkBlockedReason(): Promise<string | null> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return null;
   return (await createPreviewToken({ type: "Home" })) === null ? NO_SECRET : null;
 }

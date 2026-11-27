@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { publicContentWhere } from "db/visibility";
 import Link from "next/link";
@@ -79,6 +80,7 @@ const HEALTH: { label: string; href: string; icon: typeof IconSparkles }[] = [
 ];
 
 export default async function DashboardPage() {
+  await requirePageAdmin();
   const d = await getDashboardData();
 
   const now = new Date();

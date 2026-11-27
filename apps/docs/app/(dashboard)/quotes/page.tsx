@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { PageHeader } from "@/components/shared/page-header";
 import { QuotesTable } from "./table";
@@ -18,6 +19,7 @@ const fmtUTC = (ms: number) =>
     .toLowerCase();
 
 export default async function QuotesPage() {
+  await requirePageAdmin();
   const quotes = await prisma.quote.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
 
   const now = new Date();

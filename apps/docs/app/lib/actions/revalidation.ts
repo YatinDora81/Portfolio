@@ -1,9 +1,10 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma } from "db";
 import { revalidatePath } from "next/cache";
 import { ALL_KNOWN_TAGS, blogTags, projectTags } from "@repo/shared/tags";
-import { getSession } from "@/lib/session";
 import { revalidate } from "@/lib/revalidation";
 import { findStaleContent } from "@/lib/stale";
 
@@ -16,8 +17,8 @@ export async function revalidateNow(input: {
   paths?: string[];
   tags?: string[];
 }): Promise<{ ok: boolean; durationMs: number; httpStatus?: number; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, durationMs: 0, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, durationMs: 0, error: "Not signed in." };
 
   const knownTags = new Set(ALL_KNOWN_TAGS);
   const tags = (input.tags ?? []).filter((t) => knownTags.has(t) || ROW_TAG.test(t));
@@ -31,7 +32,7 @@ export async function revalidateNow(input: {
     paths,
     tags,
     trigger: "MANUAL",
-    actorId: session.userId,
+    actorId: admin.id,
   });
 
   revalidatePath("/revalidation");
@@ -44,12 +45,12 @@ export async function revalidateWholeSite(): Promise<{
   httpStatus?: number;
   error?: string;
 }> {
-  const session = await getSession();
-  if (!session) return { ok: false, durationMs: 0, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, durationMs: 0, error: "Not signed in." };
 
   const result = await revalidate({
     trigger: "MANUAL",
-    actorId: session.userId,
+    actorId: admin.id,
   });
 
   revalidatePath("/revalidation");
@@ -60,8 +61,8 @@ export async function revalidateStaleItem(
   type: "Blog" | "Project",
   id: string,
 ): Promise<{ ok: boolean; durationMs: number; httpStatus?: number; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, durationMs: 0, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, durationMs: 0, error: "Not signed in." };
 
   let itemTags: string[];
   if (type === "Blog") {
@@ -79,7 +80,7 @@ export async function revalidateStaleItem(
     trigger: "MANUAL",
     entityType: type,
     entityId: id,
-    actorId: session.userId,
+    actorId: admin.id,
   });
 
   revalidatePath("/revalidation");
@@ -93,8 +94,8 @@ export async function revalidateAllStale(): Promise<{
   remaining: number;
   error?: string;
 }> {
-  const session = await getSession();
-  if (!session) {
+  const admin = await getAdminFor();
+  if (!admin) {
     return { ok: false, attempted: 0, failed: 0, remaining: 0, error: "Not signed in." };
   }
 
@@ -111,7 +112,7 @@ export async function revalidateAllStale(): Promise<{
       trigger: "MANUAL",
       entityType: item.type,
       entityId: item.id,
-      actorId: session.userId,
+      actorId: admin.id,
     });
     attempted += 1;
     if (!result.ok) failed += 1;

@@ -1,5 +1,7 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma } from "db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -21,7 +23,6 @@ import {
   headObject,
   publicUrlFor,
 } from "@repo/storage/r2";
-import { getSession } from "@/lib/session";
 import { blockedBy, referenceSources, type BlockedKey } from "@/lib/media-references";
 
 const MimeType = z.enum(ALLOWED_UPLOAD_TYPES);
@@ -110,8 +111,8 @@ export async function signUpload(input: {
   bytes: number;
   folder?: string;
 }): Promise<SignUploadResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = SignUploadInput.safeParse(input);
   if (!parsed.success) {
@@ -178,8 +179,8 @@ export async function completeUpload(input: {
   blurDataUrl?: string;
   allowReferenced?: string[];
 }): Promise<CompleteUploadResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = CompleteUploadInput.safeParse(input);
   if (!parsed.success) {
@@ -239,7 +240,7 @@ export async function completeUpload(input: {
     create: {
       key,
       folder: folderOfKey(key),
-      uploadedById: session.userId,
+      uploadedById: admin.id,
       ...shared,
     },
     update: shared,
@@ -253,8 +254,8 @@ export async function discardUpload(input: {
   key: string;
   allowReferenced?: string[];
 }): Promise<{ ok: boolean; blocked?: BlockedKey[]; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = z
     .object({ key: StorageKey, allowReferenced: AllowReferencedKeys })
@@ -285,8 +286,8 @@ export async function deleteAsset(input: {
   id: string;
   allowReferenced?: string[];
 }): Promise<{ ok: boolean; blocked?: BlockedKey[]; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = z
     .object({ id: z.string().uuid(), allowReferenced: AllowReferencedKeys })
@@ -328,8 +329,8 @@ export async function updateAltText(input: {
   id: string;
   altText: string;
 }): Promise<{ ok: boolean; altText?: string; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = AltTextInput.safeParse(input);
   if (!parsed.success) {

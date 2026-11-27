@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import Link from "next/link";
 import { prisma } from "db";
 import { PageHeader } from "@/components/shared/page-header";
@@ -25,6 +26,7 @@ function decodeUrlSafeBase64(value: string): string | null {
 }
 
 export default async function ReferEmailsPage() {
+  await requirePageAdmin();
   let data;
   let error: string | null = null;
   try {

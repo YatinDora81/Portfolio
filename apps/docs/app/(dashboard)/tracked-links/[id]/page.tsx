@@ -1,6 +1,7 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import {
   IconArrowLeft,
   IconMapPin,
@@ -12,7 +13,6 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHead } from "@/components/ui/card";
 import { istLabel } from "@/lib/lifecycle";
-import { getSession } from "@/lib/session";
 import { fullUrl, qrDataUrl, shortUrl } from "@/lib/tracked-links";
 import { ActiveToggle, CopyButton } from "../parts";
 import { ClickTimeline, type ClickDay } from "../timeline";
@@ -69,9 +69,7 @@ function Breakdown({
 }
 
 export default async function TrackedLinkDetail({ params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
-
+  await requirePageAdmin();
   const { id } = await params;
   const link = await prisma.trackedLink.findUnique({ where: { id } });
   if (!link) notFound();

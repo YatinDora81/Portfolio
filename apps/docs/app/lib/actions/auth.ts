@@ -4,7 +4,8 @@ import { prisma } from "db";
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { signToken } from "@/lib/auth";
-import { getSession, setSessionCookie, clearSessionCookie } from "@/lib/session";
+import { setSessionCookie, clearSessionCookie } from "@/lib/session";
+import { getAdminFor } from "@/lib/guard";
 import { sendResetEmail, sendOtpEmail } from "@/lib/mail";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -138,15 +139,15 @@ export async function verifyLoginOtp(formData: FormData) {
 }
 
 export async function changePassword(formData: FormData) {
-  const session = await getSession();
-  if (!session) return { error: "Unauthorized" };
+  const admin = await getAdminFor();
+  if (!admin) return { error: "Unauthorized" };
 
   const targetUserId = formData.get("targetUserId") as string;
   const currentPassword = formData.get("currentPassword") as string;
   const newPassword = formData.get("newPassword") as string;
   const confirmPassword = formData.get("confirmPassword") as string;
 
-  const isOwnPassword = session.userId === targetUserId;
+  const isOwnPassword = admin.id === targetUserId;
 
   if (!isOwnPassword) {
     const LEVEL: Record<string, number> = { OWNER: 3, ADMIN: 2, SUB_ADMIN: 1 };
@@ -155,7 +156,7 @@ export async function changePassword(formData: FormData) {
       select: { role: true },
     });
     if (!target) return { error: "User not found" };
-    if ((LEVEL[session.role] ?? 0) <= (LEVEL[target.role] ?? 0)) {
+    if ((LEVEL[admin.role] ?? 0) <= (LEVEL[target.role] ?? 0)) {
       return { error: "You don't have permission to change this password" };
     }
   }

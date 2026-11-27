@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import { PageHeader } from "@/components/shared/page-header";
@@ -7,6 +8,7 @@ import { HeroSections } from "./sections";
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/+$/, "");
 
 export default async function HeroPage() {
+  await requirePageAdmin();
   const [titles, badges, socialLinks, content, settings, skills] = await Promise.all([
     prisma.heroTitle.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
     prisma.heroSkillBadge.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),

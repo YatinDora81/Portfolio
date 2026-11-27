@@ -1,5 +1,5 @@
 import { prisma } from "db";
-import { getSession } from "@/lib/session";
+import { getAdminFor } from "@/lib/guard";
 import {
   folderMarkdown,
   isExportFormat,
@@ -120,7 +120,8 @@ function buildZip(rows: ExportRow[], under: string): Uint8Array<ArrayBuffer> {
 }
 
 export async function GET(request: Request) {
-  if (!(await getSession())) return fail(401, "Unauthorized");
+  const admin = await getAdminFor();
+  if (!admin) return fail(401, "Unauthorized");
 
   const params = new URL(request.url).searchParams;
   const format = params.get("format") ?? "md";

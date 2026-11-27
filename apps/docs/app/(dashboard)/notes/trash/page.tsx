@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import Link from "next/link";
 import { prisma } from "db";
 import { isOutermostTrashRoot, untomb } from "@/lib/notes/paths";
@@ -7,6 +8,7 @@ import { TrashList } from "../components/trash-list";
 export const dynamic = "force-dynamic";
 
 export default async function TrashPage() {
+  await requirePageAdmin();
   const rows = await prisma.noteNode.findMany({
     where: { NOT: { deletedAt: null } },
     orderBy: [{ deletedAt: "desc" }, { id: "asc" }],

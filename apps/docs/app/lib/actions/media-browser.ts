@@ -1,5 +1,7 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { Prisma, prisma } from "db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -42,7 +44,6 @@ import {
   type ListedObject,
 } from "@repo/storage/r2";
 import { blockedBy, referenceSources, usersOfMany, type BlockedKey } from "@/lib/media-references";
-import { getSession } from "@/lib/session";
 
 const BROWSE_MAX_PAGES = 3;
 const BROWSE_BUDGET_MS = 500;
@@ -221,8 +222,8 @@ export async function browseFolder(input: {
   prefix: string;
   cursor?: string | null;
 }): Promise<BrowseFolderResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = BrowseFolderInput.safeParse(input);
   if (!parsed.success) {
@@ -324,8 +325,8 @@ export async function createFolder(input: {
   prefix: string;
   name: string;
 }): Promise<CreateFolderResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = CreateFolderInput.safeParse(input);
   if (!parsed.success) {
@@ -378,8 +379,8 @@ export async function signUploadInto(input: {
   mimeType: string;
   bytes: number;
 }): Promise<SignUploadIntoResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = SignUploadIntoInput.safeParse(input);
   if (!parsed.success) {
@@ -458,8 +459,8 @@ export async function adoptObject(input: {
   width?: number;
   height?: number;
 }): Promise<AdoptObjectResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = AdoptObjectInput.safeParse(input);
   if (!parsed.success) {
@@ -503,7 +504,7 @@ export async function adoptObject(input: {
 
   const asset = await prisma.mediaAsset.upsert({
     where: { key },
-    create: { key, folder: folderOfKey(key), uploadedById: session.userId, ...shared },
+    create: { key, folder: folderOfKey(key), uploadedById: admin.id, ...shared },
     update: shared,
   });
 
@@ -525,8 +526,8 @@ export async function deleteEntries(input: {
   keys: string[];
   allowReferenced?: string[];
 }): Promise<DeleteEntriesResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = DeleteEntriesInput.safeParse(input);
   if (!parsed.success) {
@@ -580,8 +581,8 @@ export async function deleteEntries(input: {
 }
 
 export async function planFolderDelete(input: { prefix: string }): Promise<PlanFolderDeleteResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = z.object({ prefix: NamedPrefix }).safeParse(input);
   if (!parsed.success) {
@@ -656,8 +657,8 @@ export async function deleteFolder(input: {
   confirmName: string;
   allowReferenced?: string[];
 }): Promise<DeleteFolderResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = DeleteFolderInput.safeParse(input);
   if (!parsed.success) {
@@ -832,8 +833,8 @@ async function relocate(key: string, destination: string): Promise<Relocation> {
 }
 
 export async function moveFiles(input: { keys: string[]; to: string }): Promise<MoveFilesResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = MoveFilesInput.safeParse(input);
   if (!parsed.success) {
@@ -924,8 +925,8 @@ export async function renameAsset(input: {
   id: string;
   filename: string;
 }): Promise<RenameAssetResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = RenameAssetInput.safeParse(input);
   if (!parsed.success) {

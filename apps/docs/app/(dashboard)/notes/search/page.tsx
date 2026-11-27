@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { ancestorPaths, untomb } from "@/lib/notes/paths";
 import {
@@ -19,6 +20,7 @@ export default async function NotesSearchPage({
 }: {
   searchParams: Promise<{ q?: string | string[] }>;
 }) {
+  await requirePageAdmin();
   const sp = await searchParams;
   const raw = (Array.isArray(sp.q) ? sp.q.at(-1) : sp.q) ?? "";
   const q = parseQuery(raw);

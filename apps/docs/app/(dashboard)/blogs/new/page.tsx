@@ -1,5 +1,7 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { BlogForm } from "../form";
 
-export default function NewBlogPage() {
+export default async function NewBlogPage() {
+  await requirePageAdmin();
   return <BlogForm />;
 }

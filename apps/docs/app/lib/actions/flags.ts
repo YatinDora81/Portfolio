@@ -1,11 +1,12 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma } from "db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { FLAG_DEFINITIONS } from "@repo/shared/flags";
 import { tags } from "@repo/shared/tags";
-import { getSession } from "@/lib/session";
 import { revalidate } from "@/lib/revalidation";
 
 const KNOWN_KEYS = new Set<string>(FLAG_DEFINITIONS.map((d) => d.key));
@@ -26,8 +27,8 @@ export async function setFlag(input: {
   revalidateError?: string;
   error?: string;
 }> {
-  const session = await getSession();
-  if (!session) return { ok: false, revalidated: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, revalidated: false, error: "Not signed in." };
 
   const parsed = FlagInput.safeParse(input);
   if (!parsed.success) {
@@ -46,7 +47,7 @@ export async function setFlag(input: {
 
   const trimmed = note?.trim();
   const actor = await prisma.adminUser.findUnique({
-    where: { id: session.userId },
+    where: { id: admin.id },
     select: { id: true, name: true },
   });
   const updated = await prisma.featureFlag.updateMany({
@@ -54,7 +55,7 @@ export async function setFlag(input: {
     data: {
       enabled,
       updatedById: actor?.id ?? null,
-      updatedByName: actor?.name ?? session.email,
+      updatedByName: actor?.name ?? admin.email,
       ...(note === undefined ? {} : { note: trimmed ? trimmed : null }),
     },
   });
@@ -72,7 +73,7 @@ export async function setFlag(input: {
     trigger: "FLAG_CHANGE",
     entityType: "FeatureFlag",
     entityId: key,
-    actorId: session.userId,
+    actorId: admin.id,
   });
 
   revalidatePath("/flags");

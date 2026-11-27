@@ -1,27 +1,23 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma } from "db";
 import type { MessageStatus } from "db";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { escapeHtmlLines, oneLine } from "@repo/email/html";
 import { sendEmail } from "@repo/email/send";
 import { renderReplyEmail } from "@repo/email/templates";
 import { logger } from "@repo/shared/logger";
-import { getSession } from "@/lib/session";
 import { applyVars } from "@/(dashboard)/messages/text";
 
 export type MessageResult = { ok: true } | { ok: false; error: string };
 
-async function requireSession() {
-  const session = await getSession();
-  if (!session) redirect("/login");
-  return session;
-}
 
 export async function markMessageRead(id: string): Promise<MessageResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   // don't walk a REPLIED row back to READ
   await prisma.contactMessage.updateMany({
     where: { id, status: "UNREAD" },
@@ -32,7 +28,8 @@ export async function markMessageRead(id: string): Promise<MessageResult> {
 }
 
 export async function markMessageUnread(id: string): Promise<MessageResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   await prisma.contactMessage.updateMany({
     where: { id, status: { in: ["UNREAD", "READ"] } },
     data: { status: "UNREAD", readAt: null },
@@ -42,14 +39,16 @@ export async function markMessageUnread(id: string): Promise<MessageResult> {
 }
 
 export async function setMessageStarred(id: string, starred: boolean): Promise<MessageResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   await prisma.contactMessage.updateMany({ where: { id }, data: { starred } });
   revalidatePath("/messages");
   return { ok: true };
 }
 
 export async function deleteMessage(id: string): Promise<MessageResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   await prisma.contactMessage.delete({ where: { id } });
   revalidatePath("/messages");
   return { ok: true };
@@ -68,7 +67,8 @@ export async function bulkUpdateMessages(input: {
   ids: string[];
   action: BulkAction;
 }): Promise<{ ok: boolean; count?: number; error?: string }> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
 
   const parsed = BulkInput.safeParse(input);
   if (!parsed.success) {
@@ -128,7 +128,8 @@ export async function sendMessageReply(input: {
   body: string;
   templateId?: string;
 }): Promise<MessageResult> {
-  const session = await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
 
   const parsed = ReplyInput.safeParse(input);
   if (!parsed.success) {
@@ -140,7 +141,7 @@ export async function sendMessageReply(input: {
       where: { id: parsed.data.messageId },
       select: { id: true, name: true, email: true, purpose: true, notificationMessageId: true },
     }),
-    prisma.adminUser.findUnique({ where: { id: session.userId }, select: { id: true, name: true } }),
+    prisma.adminUser.findUnique({ where: { id: admin.id }, select: { id: true, name: true } }),
   ]);
   if (!message) return { ok: false, error: "That message is no longer in the inbox." };
 
@@ -166,7 +167,7 @@ export async function sendMessageReply(input: {
       bodyHtml: html,
       bodyText: text,
       sentById: sender?.id ?? null,
-      sentByName: sender?.name ?? session.email,
+      sentByName: sender?.name ?? admin.email,
       outboundMessageId: sent.messageId ?? null,
       deliveryOk: sent.ok,
       deliveryError: error,
@@ -203,7 +204,8 @@ export async function createReplyTemplate(input: {
   subject: string;
   body: string;
 }): Promise<MessageResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
 
   const parsed = TemplateInput.safeParse(input);
   if (!parsed.success) {
@@ -223,7 +225,8 @@ export async function createReplyTemplate(input: {
 }
 
 export async function deleteReplyTemplate(id: string): Promise<MessageResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   await prisma.replyTemplate.deleteMany({ where: { id } });
   revalidatePath("/messages");
   return { ok: true };

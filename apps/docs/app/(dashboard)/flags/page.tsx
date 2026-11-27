@@ -1,8 +1,7 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
-import { redirect } from "next/navigation";
 import { FLAG_DEFINITIONS, flagValue, type FlagMap } from "@repo/shared/flags";
 import { PageHeader } from "@/components/shared/page-header";
-import { getSession } from "@/lib/session";
 import { IconAlertTriangle, IconToggleLeft, IconPlugConnected } from "@tabler/icons-react";
 import { FlagBoard, type FlagRow } from "./parts";
 
@@ -17,12 +16,10 @@ const dayFmt = new Intl.DateTimeFormat("en-GB", {
 const day = (d: Date) => `${dayFmt.format(d)} IST`;
 
 export default async function FlagsPage() {
-  const session = await getSession();
-  if (!session) redirect("/login");
-
+  const admin = await requirePageAdmin();
   const [stored, me] = await Promise.all([
     prisma.featureFlag.findMany(),
-    prisma.adminUser.findUnique({ where: { id: session.userId }, select: { name: true } }),
+    prisma.adminUser.findUnique({ where: { id: admin.id }, select: { name: true } }),
   ]);
   const byKey = new Map(stored.map((f) => [f.key, f]));
 

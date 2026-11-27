@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import type { ContentStatus } from "db";
 import Link from "next/link";
@@ -33,6 +34,7 @@ const readMins = (content: string) =>
 export default async function BlogsPage({ searchParams }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  await requirePageAdmin();
   const { status: requested } = await searchParams;
   const active: ContentStatus | null = isContentStatus(requested) ? requested : null;
 

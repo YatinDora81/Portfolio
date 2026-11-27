@@ -1,11 +1,12 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { revalidatePath } from "next/cache";
-import { getSession } from "@/lib/session";
 
 export async function refreshGithub(): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const secret = process.env.REVALIDATE_SECRET;
   if (!secret) return { ok: false, error: "REVALIDATE_SECRET isn't set on the admin app." };

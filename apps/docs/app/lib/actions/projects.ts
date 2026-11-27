@@ -1,14 +1,11 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma } from "db";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/session";
 import { resolveBuild, resolveLifecycle } from "@/lib/lifecycle";
 
-async function requireSession() {
-  if (!(await getSession())) redirect("/login");
-}
 
 interface ProjectData {
   title: string;
@@ -30,7 +27,8 @@ interface ProjectData {
 type Saved = { ok: boolean; error?: string };
 
 export async function createProject(data: ProjectData): Promise<Saved> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
 
   const lifecycle = resolveLifecycle(data.status, data.publishAtIst);
   if (!lifecycle.ok) return { ok: false, error: lifecycle.error };
@@ -78,7 +76,8 @@ export async function createProject(data: ProjectData): Promise<Saved> {
 }
 
 export async function updateProject(id: string, data: ProjectData): Promise<Saved> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
 
   const lifecycle = resolveLifecycle(data.status, data.publishAtIst);
   if (!lifecycle.ok) return { ok: false, error: lifecycle.error };
@@ -189,13 +188,15 @@ export async function updateProject(id: string, data: ProjectData): Promise<Save
 }
 
 export async function deleteProject(id: string) {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   await prisma.project.delete({ where: { id } });
   revalidatePath("/projects");
 }
 
 export async function reorderProjects(ids: string[]) {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   await prisma.$transaction(
     ids.map((id, sortOrder) => prisma.project.update({ where: { id }, data: { sortOrder } }))
   );

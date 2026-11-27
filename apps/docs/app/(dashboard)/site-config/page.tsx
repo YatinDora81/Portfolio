@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { publicContentWhere } from "db/visibility";
 import { FLAG_KEYS, flagValue, type FlagMap } from "@repo/shared/flags";
@@ -16,6 +17,7 @@ const OWNERS: Record<Exclude<ConfigOwner, "chrome">, { label: string; href: stri
 };
 
 export default async function SiteConfigPage() {
+  await requirePageAdmin();
   const [settings, visibleBlogs, flagRows] = await Promise.all([
     prisma.siteSettings.findUniqueOrThrow({ where: { id: 1 } }),
     prisma.blog.count({ where: publicContentWhere() }),

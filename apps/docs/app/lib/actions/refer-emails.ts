@@ -1,8 +1,9 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { revalidatePath } from "next/cache";
 import { prisma } from "db";
-import { getSession } from "@/lib/session";
 import { invalidateSheetCache } from "@/lib/sheet";
 import { syncOpenTrackingToSheet, type TrackingSyncResult } from "@/lib/tracking-sync";
 import { UTM_TAGGED } from "@/lib/utm";
@@ -18,7 +19,7 @@ interface SyncReferEmailsResult extends TrackingSyncResult {
 }
 
 export async function syncReferEmails(): Promise<SyncReferEmailsResult> {
-  if (!(await getSession())) {
+  if (!(await getAdminFor())) {
     return {
       supabaseRows: 0,
       uniqueEmails: 0,

@@ -1,9 +1,9 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma, Prisma } from "db";
 import { revalidatePath, revalidateTag, updateTag } from "next/cache";
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/session";
 import {
   NoteError,
   createIn,
@@ -19,9 +19,6 @@ import {
 import { MAX_JSON_BYTES, parseImport, type FolderMode, type ImportMode } from "@/lib/notes/import";
 import { VAULT_TAG } from "@/lib/notes/vault";
 
-async function requireSession() {
-  if (!(await getSession())) redirect("/login");
-}
 
 export type NodeResult = { ok: true; id: string; path: string } | { ok: false; error: string };
 export type VoidResult = { ok: true } | { ok: false; error: string };
@@ -61,29 +58,34 @@ export async function createNode(
   kind: "FOLDER" | "QUESTION",
   title: string,
 ): Promise<NodeResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   const r = await write((tx) => createIn(tx, parentId, kind, title));
   return r.ok ? { ok: true, id: r.value.id, path: r.value.path } : { ok: false, error: r.error };
 }
 
 export async function renameNode(id: string, title: string): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   return voided(await write((tx) => renameIn(tx, id, title)));
 }
 
 export async function moveNode(id: string, newParentId: string | null, index?: number): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   return voided(await write((tx) => moveIn(tx, id, newParentId, index)));
 }
 
 export async function reorderSiblings(parentId: string | null, orderedIds: string[]): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   if (orderedIds.length > 500) return { ok: false, error: "Too many rows" };
   return voided(await write((tx) => reorderIn(tx, parentId, orderedIds)));
 }
 
 export async function nudgeNode(id: string, dir: -1 | 1): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   return voided(
     await write(async (tx) => {
       const n = await tx.noteNode.findUniqueOrThrow({ where: { id }, select: { parentId: true } });
@@ -103,17 +105,20 @@ export async function nudgeNode(id: string, dir: -1 | 1): Promise<VoidResult> {
 }
 
 export async function trashNode(id: string): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   return voided(await write((tx) => trashIn(tx, id)));
 }
 
 export async function restoreNode(id: string): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   return voided(await write((tx) => restoreIn(tx, id)));
 }
 
 export async function purgeNode(id: string): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   return voided(
     await write(async (tx) => {
       const n = await tx.noteNode.findUniqueOrThrow({ where: { id }, select: { deletedAt: true } });
@@ -124,7 +129,8 @@ export async function purgeNode(id: string): Promise<VoidResult> {
 }
 
 export async function emptyTrash(): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   return voided(
     await write((tx) =>
       tx.noteNode.deleteMany({ where: { trashRoot: true, NOT: { deletedAt: null } } }).then(() => undefined),
@@ -133,7 +139,8 @@ export async function emptyTrash(): Promise<VoidResult> {
 }
 
 export async function duplicateNode(id: string): Promise<NodeResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   const r = await write((tx) => duplicateIn(tx, id));
   return r.ok ? { ok: true, id: r.value.id, path: r.value.path } : { ok: false, error: r.error };
 }
@@ -144,7 +151,8 @@ export async function importVault(
   mode: ImportMode = "into",
   folders: FolderMode = "create",
 ): Promise<NodeResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
 
   if (destParentId !== null && typeof destParentId !== "string") {
     return { ok: false, error: "Pick a folder to import into" };
@@ -187,7 +195,8 @@ export async function saveAnswer(
   nodeId: string,
   data: { title?: string; body?: string; tags?: string[] },
 ): Promise<NodeResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   const r = await write(async (tx) => {
     if (data.title !== undefined) await renameIn(tx, nodeId, data.title);
     if (data.body !== undefined || data.tags !== undefined) {
@@ -205,7 +214,8 @@ export async function saveAnswer(
 }
 
 export async function setConfidence(nodeId: string, value: number): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   const v = Math.max(0, Math.min(4, Math.round(value)));
   return voided(
     await write(
@@ -223,7 +233,8 @@ export async function attachToNote(
   assetId: string,
   caption?: string,
 ): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   const trimmed = caption?.trim();
   return voided(
     await write(async (tx) => {
@@ -262,7 +273,8 @@ export async function attachToNote(
 }
 
 export async function detachFromNote(attachmentId: string): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   return voided(
     await write((tx) =>
       tx.noteAttachment.delete({ where: { id: attachmentId } }).then(() => undefined),
@@ -271,7 +283,8 @@ export async function detachFromNote(attachmentId: string): Promise<VoidResult> 
 }
 
 export async function reorderAttachments(nodeId: string, orderedIds: string[]): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   return voided(
     await write(async (tx) => {
       const live = await tx.noteAttachment.findMany({
@@ -293,7 +306,8 @@ export async function setAttachmentCaption(
   attachmentId: string,
   caption: string,
 ): Promise<VoidResult> {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Unauthorized" };
   const trimmed = caption.trim();
   return voided(
     await write((tx) =>

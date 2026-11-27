@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import Link from "next/link";
 import { prisma } from "db";
 import { publicContentWhere } from "db/visibility";
@@ -41,6 +42,7 @@ const KEYS = [
 ];
 
 export default async function TerminalPage() {
+  await requirePageAdmin();
   const [paragraphs, blogCount, flagRows] = await Promise.all([
     prisma.aboutParagraph.count(),
     prisma.blog.count({ where: publicContentWhere() }),

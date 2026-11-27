@@ -1,16 +1,14 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { prisma } from "db";
 import { maybePublishDue } from "db/publish-due";
 import { logger } from "@repo/shared/logger";
-import { getSession } from "@/lib/session";
+import { requirePageAdmin } from "@/lib/guard";
 import { RAIL_COOKIE } from "@/lib/ui-prefs";
 import { Shell } from "@/components/layout/shell";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
+  const admin = await requirePageAdmin();
 
   // an unhandled throw inside after() takes down the whole invocation
   after(async () => {
@@ -35,7 +33,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const rail = jar.get(RAIL_COOKIE)?.value;
 
   return (
-    <Shell user={session} unread={unread} rail={rail === "1" ? true : rail === "0" ? false : null}>
+    <Shell
+      user={{ userId: admin.id, email: admin.email, role: admin.role }}
+      unread={unread}
+      rail={rail === "1" ? true : rail === "0" ? false : null}
+    >
       {children}
     </Shell>
   );

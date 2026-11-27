@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardHead } from "@/components/ui/card";
@@ -60,6 +61,7 @@ const FACTS = [
 ];
 
 export default async function CatPage() {
+  await requirePageAdmin();
   const settings = await prisma.siteSettings.findUniqueOrThrow({
     where: { id: 1 },
     select: { catNapStyle: true, catNapSeconds: true },

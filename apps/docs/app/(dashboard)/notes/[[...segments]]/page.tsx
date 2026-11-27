@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { requirePageAdmin } from "@/lib/guard";
 import { loadVault } from "@/lib/notes/vault";
 import { indexVault } from "@/lib/notes/vault-view";
 import { NOTES_ROOT, notePathOf } from "@/lib/notes/view-types";
 import { NotePane } from "../components/note-pane";
 
-export default function NotePage() {
+export default async function NotePage() {
+  await requirePageAdmin();
   return <NotePane />;
 }
 

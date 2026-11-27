@@ -1,16 +1,14 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma } from "db";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/session";
 
-async function requireSession() {
-  if (!(await getSession())) redirect("/login");
-}
 
 export async function createSocialLink(formData: FormData) {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return;
   const name = formData.get("name") as string;
   const href = formData.get("href") as string;
   const iconKey = formData.get("iconKey") as string;
@@ -23,7 +21,8 @@ export async function createSocialLink(formData: FormData) {
 }
 
 export async function updateSocialLink(id: string, formData: FormData) {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return;
   const name = formData.get("name") as string;
   const href = formData.get("href") as string;
   const iconKey = formData.get("iconKey") as string;
@@ -33,7 +32,8 @@ export async function updateSocialLink(id: string, formData: FormData) {
 }
 
 export async function deleteSocialLink(id: string) {
-  await requireSession();
+  const admin = await getAdminFor();
+  if (!admin) return;
   await prisma.socialLink.delete({ where: { id } });
   revalidatePath("/hero");
 }

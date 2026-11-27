@@ -1,10 +1,9 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
-import { redirect } from "next/navigation";
 import { isBucketPrefix } from "@repo/storage/media";
 import { isStorageConfigured, missingStorageVars } from "@repo/storage/r2";
 import { PageHeader } from "@/components/shared/page-header";
 import { referenceSources } from "@/lib/media-references";
-import { getSession } from "@/lib/session";
 import { MediaLibrary, type MediaRow } from "./library";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +21,7 @@ export default async function MediaPage({
 }: {
   searchParams: Promise<{ path?: string | string[] }>;
 }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
-
+  await requirePageAdmin();
   const sp = await searchParams;
   const raw = (Array.isArray(sp.path) ? sp.path.at(-1) : sp.path) ?? "";
   const prefix = isBucketPrefix(raw) ? raw : "";

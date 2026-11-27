@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import Link from "next/link";
 import { prisma } from "db";
 import { TERMINAL_COMMANDS } from "@repo/ui/terminal";
@@ -24,6 +25,7 @@ function hostOf(url: string): string | null {
 }
 
 export default async function AboutPage() {
+  await requirePageAdmin();
   const [paragraphs, education, experiences, settings] = await Promise.all([
     prisma.aboutParagraph.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
     prisma.education.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),

@@ -1,9 +1,11 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { findSkillIcon, findSocialIcon, skillIconMap } from "@repo/ui/icons/registry";
 import { PageHeader } from "@/components/shared/page-header";
 import { IconLibrary } from "./gallery";
 
 export default async function IconsPage() {
+  await requirePageAdmin();
   const [skills, badges, links] = await Promise.all([
     prisma.skill.findMany({ select: { name: true, iconKey: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
     prisma.heroSkillBadge.findMany({

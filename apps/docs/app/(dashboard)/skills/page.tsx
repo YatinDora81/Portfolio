@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { PageHeader } from "@/components/shared/page-header";
 import { SkillsTable } from "./table";
@@ -7,6 +8,7 @@ import { IconArrowUpRight } from "@tabler/icons-react";
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
 
 export default async function SkillsPage() {
+  await requirePageAdmin();
   const skills = await prisma.skill.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
 
   return (

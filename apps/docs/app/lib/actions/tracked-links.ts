@@ -1,12 +1,13 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { Prisma, prisma } from "db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { CHANNELS } from "@repo/shared/attribution";
 import { logger } from "@repo/shared/logger";
 import { generateSlug, safeDestination } from "@repo/shared/slug";
-import { getSession } from "@/lib/session";
 import { fullUrl, qrDataUrl, shortUrl } from "@/lib/tracked-links";
 
 const SLUG_ATTEMPTS = 5;
@@ -56,8 +57,8 @@ export async function createTrackedLink(input: {
   destination: string;
   notes?: string | null;
 }): Promise<CreateTrackedLinkResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = CreateInput.safeParse(input);
   if (!parsed.success) {
@@ -86,7 +87,7 @@ export async function createTrackedLink(input: {
           campaign: campaign ?? null,
           destination: safe,
           notes: notes ?? null,
-          createdById: session.userId,
+          createdById: admin.id,
         },
         select: {
           id: true,
@@ -118,8 +119,8 @@ export async function setTrackedLinkActive(
   id: string,
   active: boolean,
 ): Promise<{ ok: boolean; error?: string }> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   const parsed = z.object({ id: z.string().uuid(), active: z.boolean() }).safeParse({ id, active });
   if (!parsed.success) return { ok: false, error: "That is not a link this server knows." };

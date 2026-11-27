@@ -1,7 +1,6 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
-import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
-import { getSession } from "@/lib/session";
 import { HistoryTable } from "./table";
 
 export const dynamic = "force-dynamic";
@@ -10,9 +9,7 @@ export const revalidate = 0;
 const EVENT_CAP = 200;
 
 export default async function HistoryPage() {
-  const session = await getSession();
-  if (!session) redirect("/login");
-
+  await requirePageAdmin();
   const [events, lastPublish] = await Promise.all([
     prisma.auditEvent.findMany({ orderBy: { createdAt: "desc" }, take: EVENT_CAP }),
     prisma.auditEvent.findFirst({

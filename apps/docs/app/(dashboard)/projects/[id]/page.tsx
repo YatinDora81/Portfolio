@@ -1,9 +1,11 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { notFound } from "next/navigation";
 import { BUILD_NAG_DAYS, daysSince } from "@/lib/lifecycle";
 import { ProjectForm } from "../form";
 
 export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
+  await requirePageAdmin();
   const { id } = await params;
   const project = await prisma.project.findUnique({
     where: { id },

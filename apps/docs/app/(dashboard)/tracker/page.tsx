@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
 import { PageHeader } from "@/components/shared/page-header";
 import UtmTracerChart from "@/components/utm-tracer-chart";
@@ -27,6 +28,7 @@ export default async function TrackerPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requirePageAdmin();
   const sp = await searchParams;
 
   const today = localDay(new Date());

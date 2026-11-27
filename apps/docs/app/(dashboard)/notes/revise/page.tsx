@@ -1,3 +1,4 @@
+import { requirePageAdmin } from "@/lib/guard";
 import Link from "next/link";
 import { prisma } from "db";
 import { hrefFor, type ReviseCard } from "@/lib/notes/view-types";
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 const QUEUE_CAP = 60;
 
 export default async function RevisePage() {
+  await requirePageAdmin();
   const rows = await prisma.noteNode.findMany({
     where: { kind: "QUESTION", deletedAt: null },
     orderBy: [

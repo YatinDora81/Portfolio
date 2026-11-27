@@ -1,12 +1,13 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma } from "db";
 import type { ContentStatus } from "db";
 import { publishDueContent } from "db/publish-due";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { blogTags, projectTags, tags } from "@repo/shared/tags";
-import { getSession } from "@/lib/session";
 import { revalidate } from "@/lib/revalidation";
 import type { RevalidateResult } from "@/lib/revalidation";
 
@@ -100,8 +101,8 @@ export async function runDuePublish(): Promise<{
   published: number;
   error?: string;
 }> {
-  const session = await getSession();
-  if (!session) return { ok: false, published: 0, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, published: 0, error: "Not signed in." };
 
   let items;
   try {
@@ -132,7 +133,7 @@ export async function runDuePublish(): Promise<{
       trigger: "SCHEDULED_PUBLISH",
       entityType: item.type,
       entityId: item.id,
-      actorId: session.userId,
+      actorId: admin.id,
     });
     if (!result.ok) flushFailures.push(`${item.type} ${item.slug ?? item.id}`);
   }
@@ -161,8 +162,8 @@ function publishStamp(
 }
 
 export async function publishBlogNow(id: string): Promise<StatusResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, revalidated: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, revalidated: false, error: "Not signed in." };
 
   const parsed = IdInput.safeParse({ id });
   if (!parsed.success) {
@@ -193,12 +194,12 @@ export async function publishBlogNow(id: string): Promise<StatusResult> {
     return { ok: false, revalidated: false, error: "That blog no longer exists." };
   }
 
-  return finishBlog(parsed.data.id, blog.slug, session.userId, "CONTENT_SAVE");
+  return finishBlog(parsed.data.id, blog.slug, admin.id, "CONTENT_SAVE");
 }
 
 export async function publishProjectNow(id: string): Promise<StatusResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, revalidated: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, revalidated: false, error: "Not signed in." };
 
   const parsed = IdInput.safeParse({ id });
   if (!parsed.success) {
@@ -229,7 +230,7 @@ export async function publishProjectNow(id: string): Promise<StatusResult> {
     return { ok: false, revalidated: false, error: "That project no longer exists." };
   }
 
-  return finishProject(parsed.data.id, session.userId, "CONTENT_SAVE");
+  return finishProject(parsed.data.id, admin.id, "CONTENT_SAVE");
 }
 
 export async function setBlogStatus(input: {
@@ -237,8 +238,8 @@ export async function setBlogStatus(input: {
   status: string;
   publishAt?: string | null;
 }): Promise<StatusResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, revalidated: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, revalidated: false, error: "Not signed in." };
 
   const parsed = StatusInput.safeParse(input);
   if (!parsed.success) {
@@ -271,7 +272,7 @@ export async function setBlogStatus(input: {
     return { ok: false, revalidated: false, error: "That blog no longer exists." };
   }
 
-  return finishBlog(id, blog.slug, session.userId, "CONTENT_SAVE");
+  return finishBlog(id, blog.slug, admin.id, "CONTENT_SAVE");
 }
 
 export async function setProjectStatus(input: {
@@ -279,8 +280,8 @@ export async function setProjectStatus(input: {
   status: string;
   publishAt?: string | null;
 }): Promise<StatusResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, revalidated: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, revalidated: false, error: "Not signed in." };
 
   const parsed = StatusInput.safeParse(input);
   if (!parsed.success) {
@@ -313,7 +314,7 @@ export async function setProjectStatus(input: {
     return { ok: false, revalidated: false, error: "That project no longer exists." };
   }
 
-  return finishProject(id, session.userId, "CONTENT_SAVE");
+  return finishProject(id, admin.id, "CONTENT_SAVE");
 }
 
 async function finishBlog(

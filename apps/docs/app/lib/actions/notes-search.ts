@@ -1,7 +1,8 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { prisma } from "db";
-import { getSession } from "@/lib/session";
 import { isEmptyQuery, parseQuery, snippetParts, terms, highlightParts } from "@/lib/notes/query";
 import { toPrismaWhere } from "@/lib/notes/query-sql";
 import { hrefFor } from "@/lib/notes/view-types";
@@ -18,7 +19,7 @@ export interface PaletteHit {
 const CAP = 20;
 
 export async function searchNotes(raw: string): Promise<{ hits: PaletteHit[]; total: number; bad: string[] }> {
-  if (!(await getSession())) return { hits: [], total: 0, bad: [] };
+  if (!(await getAdminFor())) return { hits: [], total: 0, bad: [] };
 
   const q = parseQuery(raw);
 

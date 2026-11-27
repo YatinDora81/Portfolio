@@ -1,11 +1,12 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import { runPeriodicMaintenance } from "db/maintenance";
 import { catchUpRollups, rollupDay } from "db/rollup";
 import { z } from "zod";
 import { eachUtcDay, toDateKey, utcYesterday } from "@repo/shared/dates";
 import { logger } from "@repo/shared/logger";
-import { getSession } from "@/lib/session";
 
 const MAX_RANGE_DAYS = 14;
 const BUDGET_MS = 8_000;
@@ -47,8 +48,8 @@ const RangeInput = z
   .refine(({ from, to }) => from <= to, { message: "The range ends before it starts." });
 
 export async function resummarize(input: { from: string; to: string }): Promise<ResummarizeResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, results: [], remaining: 0, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, results: [], remaining: 0, error: "Not signed in." };
 
   const parsed = RangeInput.safeParse(input);
   if (!parsed.success) {
@@ -91,8 +92,8 @@ export async function resummarize(input: { from: string; to: string }): Promise<
 }
 
 export async function runCatchUp(): Promise<CatchUpResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, processed: [], remaining: 0, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, processed: [], remaining: 0, error: "Not signed in." };
 
   try {
     const { processed, remaining } = await catchUpRollups();
@@ -105,8 +106,8 @@ export async function runCatchUp(): Promise<CatchUpResult> {
 }
 
 export async function runMaintenanceNow(): Promise<MaintenanceResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
 
   try {
     await runPeriodicMaintenance();

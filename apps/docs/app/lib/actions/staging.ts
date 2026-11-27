@@ -1,9 +1,10 @@
 "use server";
 
+import { getAdminFor } from "@/lib/guard";
+
 import bcrypt from "bcryptjs";
 import { prisma, type ScoreType, type SiteVersion } from "db";
 import { revalidatePath } from "next/cache";
-import { getSession } from "@/lib/session";
 import { draft, labelOf, WHERE } from "@/lib/audit";
 import { commitAudit, resolveActor } from "@/lib/audit-writer";
 
@@ -32,9 +33,9 @@ export type ApplyStagedResult =
   | { ok: false; error: string };
 
 export async function applyStagedChanges(ops: StagedOp[], intent?: unknown): Promise<ApplyStagedResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, error: "Not signed in." };
-  const actor = { userId: session.userId, role: session.role };
+  const admin = await getAdminFor();
+  if (!admin) return { ok: false, error: "Not signed in." };
+  const actor = { userId: admin.id, role: admin.role };
   const action = intent === "SAVE_AND_PUBLISH" ? "SAVE_AND_PUBLISH" : "SAVE";
 
   try {
@@ -52,7 +53,7 @@ export async function applyStagedChanges(ops: StagedOp[], intent?: unknown): Pro
     await prisma.$transaction(
       async (tx) => {
         const cursors = new Map<Entity, number>();
-        const d = draft(action, "STAGING", await resolveActor(tx, session));
+        const d = draft(action, "STAGING", await resolveActor(tx, { userId: admin.id, email: admin.email, role: admin.role }));
 
         for (const [i, op] of plan.entries()) {
           if (op.kind !== "create") continue;

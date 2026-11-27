@@ -1,9 +1,8 @@
+import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
-import { redirect } from "next/navigation";
 import { IconClock, IconLink, IconPointer, IconUsers } from "@tabler/icons-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { istLabel } from "@/lib/lifecycle";
-import { getSession } from "@/lib/session";
 import { destinationOptions, shortUrl } from "@/lib/tracked-links";
 import { CreateLinkForm, LinkTable, type LinkRow } from "./parts";
 
@@ -18,9 +17,7 @@ function istMidnight(now = new Date()): Date {
 }
 
 export default async function TrackedLinksPage() {
-  const session = await getSession();
-  if (!session) redirect("/login");
-
+  await requirePageAdmin();
   const dayStart = istMidnight();
 
   const [links, destinations, totalClicks, todayClicks, todayVisitors] = await Promise.all([
