@@ -1,17 +1,13 @@
 import { after } from "next/server";
-import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { EventType, Prisma, prisma } from "db";
 import { computeSessionHash, computeVisitorHash, getDailySalt } from "db/analytics-salt";
-import { runPeriodicMaintenance } from "db/maintenance";
-import { maybePublishDue } from "db/publish-due";
 import { checkRateLimit } from "db/rate-limit";
-import { catchUpRollups } from "db/rollup";
 import { resolveAttribution } from "@repo/shared/attribution";
 import { FLAG_KEYS, flagValue } from "@repo/shared/flags";
 import { logger } from "@repo/shared/logger";
 import { extractGeo, extractIp, isBot, parseDevice } from "@repo/shared/request-facts";
-import { blogTags, projectTags, tags } from "@repo/shared/tags";
+import { runBackgroundJobs } from "@/lib/background-jobs";
 import { getFlags } from "@/lib/flags";
 import { SITE_URL } from "@/lib/site";
 
@@ -79,31 +75,7 @@ async function readCapped(request: Request, cap: number): Promise<string | null>
 }
 
 function schedulePostResponseWork(): void {
-  after(async () => {
-    try {
-      const published = await maybePublishDue();
-      for (const item of published) {
-        const itemTags =
-          item.type === "Blog"
-            ? item.slug
-              ? blogTags(item.slug)
-              : [tags.blogIndex()]
-            : projectTags(item.id);
-        for (const tag of itemTags) revalidateTag(tag, "max");
-      }
-      if (published.length > 0) {
-        logger.info("collect", "published scheduled content", {
-          count: published.length,
-          items: published.map((p) => `${p.type}:${p.id}`),
-        });
-      }
-      // before maintenance, so retention sees the floor this pass moved
-      await catchUpRollups();
-      await runPeriodicMaintenance();
-    } catch (e) {
-      logger.error("collect", "post-response work failed", { err: String(e) });
-    }
-  });
+  after(runBackgroundJobs);
 }
 
 export async function POST(request: Request) {

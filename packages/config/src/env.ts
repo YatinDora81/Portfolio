@@ -19,6 +19,7 @@ const serverSchema = z
     SMTP_PASSWORD: blankIsUnset(z.string().min(1).optional()),
 
     PREVIEW_SECRET: blankIsUnset(z.string().min(32).optional()),
+    CRON_SECRET: blankIsUnset(z.string().min(32).optional()),
 
     CONTACT_FORM_HMAC_SECRET: blankIsUnset(z.string().min(32).optional()),
     TURNSTILE_SECRET_KEY: blankIsUnset(z.string().min(1).optional()),
