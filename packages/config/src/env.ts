@@ -6,33 +6,51 @@ function blankIsUnset<T extends z.ZodTypeAny>(schema: T) {
   return z.preprocess((v) => (v === "" ? undefined : v), schema);
 }
 
-const serverSchema = z.object({
-  DATABASE_URL: z.string().min(1),
-  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+const serverSchema = z
+  .object({
+    DATABASE_URL: z.string().min(1),
+    NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 
-  REVALIDATE_SECRET: z.string().min(32),
-  NEXT_PUBLIC_SITE_URL: z.string().url().default("https://www.yatindora.in"),
+    REVALIDATE_SECRET: z.string().min(32),
+    NEXT_PUBLIC_SITE_URL: z.string().url().default("https://www.yatindora.in"),
 
-  // min(1), not min(32): the deployed value is 25 chars
-  JWT_SECRET: z.string().min(1).optional(),
-  SMTP_EMAIL: z.string().email().optional(),
-  SMTP_PASSWORD: z.string().min(1).optional(),
+    JWT_SECRET: blankIsUnset(z.string().min(32).optional()),
+    SMTP_EMAIL: blankIsUnset(z.string().email().optional()),
+    SMTP_PASSWORD: blankIsUnset(z.string().min(1).optional()),
 
-  PREVIEW_SECRET: z.string().min(32).optional(),
+    PREVIEW_SECRET: blankIsUnset(z.string().min(32).optional()),
 
-  CONTACT_FORM_HMAC_SECRET: z.string().min(32).optional(),
-  TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
-  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
-  NOTIFY_EMAIL_TO: z.string().email().optional(),
-  ADMIN_BASE_URL: z.string().url().optional(),
+    CONTACT_FORM_HMAC_SECRET: blankIsUnset(z.string().min(32).optional()),
+    TURNSTILE_SECRET_KEY: blankIsUnset(z.string().min(1).optional()),
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: blankIsUnset(z.string().min(1).optional()),
+    NOTIFY_EMAIL_TO: blankIsUnset(z.string().email().optional()),
+    ADMIN_BASE_URL: blankIsUnset(z.string().url().optional()),
 
-  R2_ACCOUNT_ID: blankIsUnset(z.string().min(1).optional()),
-  R2_ACCESS_KEY_ID: blankIsUnset(z.string().min(1).optional()),
-  R2_SECRET_ACCESS_KEY: blankIsUnset(z.string().min(1).optional()),
-  R2_BUCKET: blankIsUnset(z.string().min(1).optional()),
+    R2_ACCOUNT_ID: blankIsUnset(z.string().min(1).optional()),
+    R2_ACCESS_KEY_ID: blankIsUnset(z.string().min(1).optional()),
+    R2_SECRET_ACCESS_KEY: blankIsUnset(z.string().min(1).optional()),
+    R2_BUCKET: blankIsUnset(z.string().min(1).optional()),
 
-  CDN_BASE_URL: blankIsUnset(z.string().url().optional()),
-});
+    CDN_BASE_URL: blankIsUnset(z.string().url().optional()),
+
+    GOOGLE_SHEET_ID: blankIsUnset(z.string().min(1).optional()),
+    GOOGLE_SHEET_TAB: blankIsUnset(z.string().min(1).optional()),
+    GOOGLE_CLIENT_EMAIL: blankIsUnset(z.string().email().optional()),
+    GOOGLE_PRIVATE_KEY: blankIsUnset(z.string().min(1).optional()),
+
+    SUPABASE_URL: blankIsUnset(z.string().url().optional()),
+    SUPABASE_SERVICE_ROLE_KEY: blankIsUnset(z.string().min(1).optional()),
+    TRACKING_ENABLED: blankIsUnset(z.enum(["true", "false"]).optional()),
+  })
+  .superRefine((value, ctx) => {
+    if (value.PREVIEW_SECRET && value.JWT_SECRET && value.PREVIEW_SECRET === value.JWT_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["PREVIEW_SECRET"],
+        message: "PREVIEW_SECRET must not equal JWT_SECRET",
+      });
+    }
+  });
 
 const parsed = serverSchema.safeParse(process.env);
 

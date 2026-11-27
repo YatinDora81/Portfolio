@@ -121,7 +121,7 @@ export default async function Home() {
   const handle = githubHandle(contactData.socialLinks.find((l) => l.iconKey === 'github')?.href);
   if (handle && (!github || github.stale)) {
     after(async () => {
-      const secret = process.env.REVALIDATE_SECRET;
+      const secret = env.REVALIDATE_SECRET;
       if (!secret) return;
       const post = (path: string) =>
         fetch(absoluteUrl(path), {

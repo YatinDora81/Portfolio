@@ -1,6 +1,8 @@
 import "server-only";
 import { GoogleSpreadsheet, GoogleSpreadsheetRow } from "google-spreadsheet";
 import { JWT } from "google-auth-library";
+import { env } from "@repo/config/env";
+
 const WRITE_SCOPES = [
   "https://www.googleapis.com/auth/spreadsheets",
   "https://www.googleapis.com/auth/drive.file",
@@ -25,10 +27,10 @@ let initialized = false;
 async function initWritableSheet(): Promise<void> {
   if (initialized) return;
 
-  const sheetId = process.env.GOOGLE_SHEET_ID;
-  const tabName = process.env.GOOGLE_SHEET_TAB || "Contacts";
-  const clientEmail = process.env.GOOGLE_CLIENT_EMAIL;
-  const privateKeyRaw = process.env.GOOGLE_PRIVATE_KEY;
+  const sheetId = env.GOOGLE_SHEET_ID;
+  const tabName = env.GOOGLE_SHEET_TAB || "Contacts";
+  const clientEmail = env.GOOGLE_CLIENT_EMAIL;
+  const privateKeyRaw = env.GOOGLE_PRIVATE_KEY;
 
   if (!sheetId) throw new Error("Missing GOOGLE_SHEET_ID");
   if (!clientEmail) throw new Error("Missing GOOGLE_CLIENT_EMAIL");

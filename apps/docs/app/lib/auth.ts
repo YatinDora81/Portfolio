@@ -1,6 +1,9 @@
 import { SignJWT, jwtVerify } from "jose";
-if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET environment variable is required");
-const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET);
+import { env } from "@repo/config/env";
+
+if (!env.JWT_SECRET) throw new Error("JWT_SECRET environment variable is required");
+const JWT_SECRET = new TextEncoder().encode(env.JWT_SECRET);
+
 export async function signToken(payload: { userId: string; email: string; role: string }) {
   return new SignJWT(payload).setProtectedHeader({ alg: "HS256" }).setExpirationTime("7d").sign(JWT_SECRET);
 }

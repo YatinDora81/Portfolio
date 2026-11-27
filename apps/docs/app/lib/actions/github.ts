@@ -1,17 +1,17 @@
 "use server";
 
 import { getAdminFor } from "@/lib/guard";
-
+import { env } from "@repo/config/env";
 import { revalidatePath } from "next/cache";
 
 export async function refreshGithub(): Promise<{ ok: boolean; error?: string }> {
   const admin = await getAdminFor();
   if (!admin) return { ok: false, error: "Not signed in." };
 
-  const secret = process.env.REVALIDATE_SECRET;
+  const secret = env.REVALIDATE_SECRET;
   if (!secret) return { ok: false, error: "REVALIDATE_SECRET isn't set on the admin app." };
 
-  const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.yatindora.in").replace(/\/$/, "");
+  const site = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
 
   try {
     const res = await fetch(`${site}/api/github/refresh`, {

@@ -1,9 +1,8 @@
 import { prisma } from "db";
 import { NextRequest, NextResponse } from "next/server";
+import { env } from "@repo/config/env";
+import { safeEqual } from "@repo/shared/crypto";
 import { githubHandle, refreshGithubActivity } from "../../../lib/github";
-
-if (!process.env.REVALIDATE_SECRET) throw new Error("REVALIDATE_SECRET environment variable is required");
-const REVALIDATE_SECRET = process.env.REVALIDATE_SECRET;
 
 export async function POST(request: NextRequest) {
   let secret: unknown;
@@ -13,7 +12,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  if (secret !== REVALIDATE_SECRET) {
+  if (typeof secret !== "string" || !safeEqual(secret, env.REVALIDATE_SECRET)) {
     return NextResponse.json({ error: "Invalid secret" }, { status: 401 });
   }
 
