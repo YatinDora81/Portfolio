@@ -156,6 +156,21 @@ type SessionInput = {
   body: Body;
 };
 
+async function trackedLinkChannel(slug: string | null | undefined): Promise<string | null> {
+  const trimmed = slug?.trim();
+  if (!trimmed) return null;
+  try {
+    const link = await prisma.trackedLink.findUnique({
+      where: { slug: trimmed },
+      select: { channel: true },
+    });
+    return link?.channel ?? null;
+  } catch (e) {
+    logger.warn("collect", "tracked link lookup failed", { err: String(e) });
+    return null;
+  }
+}
+
 async function getOrCreateSession(input: SessionInput): Promise<{ id: string } | null> {
   const { sessionHash, visitorHash, userAgent, headers, body } = input;
 
@@ -165,8 +180,11 @@ async function getOrCreateSession(input: SessionInput): Promise<{ id: string } |
   });
   if (existing) return existing;
 
+  const linkChannel = await trackedLinkChannel(body.linkSlug);
+
   const attribution = resolveAttribution({
     linkSlug: body.linkSlug,
+    linkChannel,
     utmSource: body.utm?.source,
     utmMedium: body.utm?.medium,
     utmCampaign: body.utm?.campaign,

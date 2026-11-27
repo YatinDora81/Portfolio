@@ -76,6 +76,7 @@ const MEDIUM_CHANNELS: Record<string, Channel> = {
 
 export type AttributionInput = {
   linkSlug?: string | null;
+  linkChannel?: string | null;
   utmSource?: string | null;
   utmMedium?: string | null;
   utmCampaign?: string | null;
@@ -93,6 +94,10 @@ export type Attribution = {
   rawMedium: string | null;
   rawCampaign: string | null;
 };
+
+function isChannel(value: string | null | undefined): value is Channel {
+  return CHANNELS.some((channel) => channel === value);
+}
 
 function hostOf(value: string): string | null {
   try {
@@ -157,7 +162,10 @@ export function resolveAttribution(input: AttributionInput): Attribution {
   const referrerHost = selfReferred ? null : host;
   const decided = (channel: Channel): Attribution => ({ channel, referrerHost, ...raw });
 
-  if (input.linkSlug?.trim()) return decided("resume");
+  if (input.linkSlug?.trim()) {
+    const linkChannel = input.linkChannel?.trim();
+    return decided(isChannel(linkChannel) ? linkChannel : "resume");
+  }
 
   const source = raw.rawSource?.toLowerCase();
   if (source) {
