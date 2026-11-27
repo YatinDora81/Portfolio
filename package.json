@@ -7,7 +7,8 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
-    "postinstall": "bun run --cwd packages/db db:generate"
+    "postinstall": "bun run --cwd packages/db db:generate",
+    "test": "turbo run test"
   },
   "devDependencies": {
     "prettier": "^3.9.10",

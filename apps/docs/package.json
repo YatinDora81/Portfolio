@@ -10,7 +10,8 @@
     "lint": "eslint --max-warnings 0",
     "check-types": "next typegen && tsc --noEmit",
     "db:generate": "bun run --cwd ../../packages/db db:generate",
-    "about:copy": "bun scripts/update-about-copy.ts"
+    "about:copy": "bun scripts/update-about-copy.ts",
+    "test": "bun test"
   },
   "dependencies": {
     "@repo/config": "*",

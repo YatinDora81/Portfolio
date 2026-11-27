@@ -112,12 +112,16 @@
         "server-only": "^0.0.1",
       },
       "devDependencies": {
+        "@repo/eslint-config": "*",
         "@repo/typescript-config": "*",
         "@types/bcryptjs": "^3.0.0",
         "@types/bun": "^1.4.3",
+        "@types/node": "^22.20.5",
         "@types/pg": "^8.18.0",
         "bcryptjs": "^3.0.3",
+        "eslint": "^9.39.5",
         "prisma": "^7.10.1",
+        "typescript": "5.9.3",
       },
       "peerDependencies": {
         "typescript": "^5",
@@ -188,6 +192,7 @@
       "devDependencies": {
         "@repo/eslint-config": "*",
         "@repo/typescript-config": "*",
+        "@types/bun": "^1.4.3",
         "@types/node": "^22.20.5",
         "eslint": "^9.39.5",
         "typescript": "5.9.3",
