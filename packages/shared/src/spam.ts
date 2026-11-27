@@ -91,6 +91,7 @@ function isVowelless(name: string): boolean {
 export function scoreSpam(input: SpamInput): SpamVerdict {
   const reasons: string[] = [];
   let score = 0;
+  let unmeasuredScore = 0;
 
   const add = (points: number, reason: string): void => {
     score += points;
@@ -112,6 +113,7 @@ export function scoreSpam(input: SpamInput): SpamVerdict {
   const unmeasured =
     (input.turnstile === "missing" ? 1 : 0) + (input.elapsedMs === "absent" ? 1 : 0);
   if (unmeasured > 0) {
+    unmeasuredScore = UNMEASURED_POINTS;
     add(UNMEASURED_POINTS, unmeasured === 2 ? "defenses-unavailable" : input.turnstile === "missing" ? "turnstile-missing" : "timing-token-absent");
   }
 
@@ -127,5 +129,6 @@ export function scoreSpam(input: SpamInput): SpamVerdict {
 
   if (body.length < MIN_BODY_LENGTH) add(20, "body-too-short");
 
-  return { score, reasons, isSpam: score >= SPAM_THRESHOLD };
+  // a blocked widget or token says nothing about the sender, so it is shown but never convicts
+  return { score, reasons, isSpam: score - unmeasuredScore >= SPAM_THRESHOLD };
 }
