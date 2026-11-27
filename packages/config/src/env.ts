@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { boolFlag } from "./bool-flag";
 
 // `KEY=""` is unset, not invalid
 function blankIsUnset<T extends z.ZodTypeAny>(schema: T) {
@@ -45,7 +46,7 @@ const serverSchema = z
 
     SUPABASE_URL: blankIsUnset(z.string().url().optional()),
     SUPABASE_SERVICE_ROLE_KEY: blankIsUnset(z.string().min(1).optional()),
-    TRACKING_ENABLED: blankIsUnset(z.enum(["true", "false"]).optional()),
+    TRACKING_ENABLED: blankIsUnset(boolFlag),
   })
   .superRefine((value, ctx) => {
     if (value.PREVIEW_SECRET && value.JWT_SECRET && value.PREVIEW_SECRET === value.JWT_SECRET) {

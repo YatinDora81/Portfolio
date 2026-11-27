@@ -5,7 +5,7 @@ import { env } from "@repo/config/env";
 let client: SupabaseClient | null = null;
 
 export function isSupabaseTrackingEnabled(): boolean {
-  if (env.TRACKING_ENABLED === "false") return false;
+  if (!env.TRACKING_ENABLED) return false;
   return Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
