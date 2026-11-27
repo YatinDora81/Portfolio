@@ -485,6 +485,8 @@ model AdminUser {
   otp            String?
   otpExpiresAt   DateTime?
   otpAttempts    Int       @default(0)
+  resetTokenHash      String?
+  resetTokenExpiresAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

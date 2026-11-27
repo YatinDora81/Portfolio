@@ -8,7 +8,9 @@ export async function checkRateLimit(
   key: string,
   limit: number,
   windowMs: number,
+  opts?: { failOpen?: boolean },
 ): Promise<{ allowed: boolean; count: number }> {
+  const failOpen = opts?.failOpen !== false;
   const windowAt = new Date(Math.floor(Date.now() / windowMs) * windowMs);
 
   try {
@@ -33,10 +35,10 @@ export async function checkRateLimit(
 
     return { allowed: count <= limit, count };
   } catch (e) {
-    logger.error("rate-limit", "check failed, failing open", {
+    logger.error("rate-limit", failOpen ? "check failed, failing open" : "check failed, failing closed", {
       error: e instanceof Error ? e.message : "unknown",
     });
-    return { allowed: true, count: 0 };
+    return { allowed: failOpen, count: 0 };
   }
 }
 

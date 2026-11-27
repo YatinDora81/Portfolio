@@ -1,21 +1,41 @@
 "use server";
 
 import { prisma } from "db";
+import { checkRateLimit } from "db/rate-limit";
 import bcrypt from "bcryptjs";
-import { SignJWT, jwtVerify } from "jose";
 import { signToken } from "@/lib/auth";
 import { setSessionCookie, clearSessionCookie } from "@/lib/session";
 import { getAdminFor } from "@/lib/guard";
 import { sendResetEmail, sendOtpEmail } from "@/lib/mail";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import crypto from "crypto";
-
-if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET environment variable is required");
-const RESET_SECRET = new TextEncoder().encode(process.env.JWT_SECRET);
+import { extractIp } from "@repo/shared/request-facts";
+import { randomInt } from "node:crypto";
+import { randomToken, safeEqual, sha256 } from "@repo/shared/crypto";
 
 const MAX_FAILED_ATTEMPTS = 3;
 const OTP_EXPIRY_MINUTES = 5;
+const MAX_OTP_GUESSES = 5;
+const RESET_EXPIRY_MINUTES = 30;
+const TRY_LATER = "Too many attempts. Please try again later.";
+const INVALID_CREDS = "Invalid credentials";
+
+const LOGIN_IP_LIMIT = 10;
+const LOGIN_IP_WINDOW_MS = 15 * 60 * 1000;
+const OTP_SEND_USER_LIMIT = 3;
+const OTP_SEND_USER_WINDOW_MS = 15 * 60 * 1000;
+const OTP_SEND_IP_LIMIT = 10;
+const OTP_SEND_IP_WINDOW_MS = 60 * 60 * 1000;
+
+async function authLimit(key: string, limit: number, windowMs: number): Promise<boolean> {
+  const { allowed } = await checkRateLimit(key, limit, windowMs, { failOpen: false });
+  return allowed;
+}
+
+async function clientIp(): Promise<string> {
+  const h = await headers();
+  return extractIp(h) ?? "unknown";
+}
 
 export async function login(formData: FormData) {
   const identifier = formData.get("identifier") as string;
@@ -25,12 +45,17 @@ export async function login(formData: FormData) {
     return { error: "Username/email and password are required" };
   }
 
+  const ip = await clientIp();
+  if (!(await authLimit(`auth:login:ip:${ip}`, LOGIN_IP_LIMIT, LOGIN_IP_WINDOW_MS))) {
+    return { error: TRY_LATER };
+  }
+
   const user = identifier.includes("@")
     ? await prisma.adminUser.findUnique({ where: { email: identifier } })
     : await prisma.adminUser.findUnique({ where: { username: identifier } });
 
   if (!user) {
-    return { error: "Invalid credentials" };
+    return { error: INVALID_CREDS };
   }
 
   if (user.failedAttempts >= MAX_FAILED_ATTEMPTS) {
@@ -57,15 +82,12 @@ export async function login(formData: FormData) {
       };
     }
 
-    const remaining = MAX_FAILED_ATTEMPTS - newAttempts;
-    return {
-      error: `Invalid credentials. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`,
-    };
+    return { error: INVALID_CREDS };
   }
 
   await prisma.adminUser.update({
     where: { id: user.id },
-    data: { failedAttempts: 0, otp: null, otpExpiresAt: null },
+    data: { failedAttempts: 0, otp: null, otpExpiresAt: null, otpAttempts: 0 },
   });
 
   const token = await signToken({ userId: user.id, email: user.email, role: user.role });
@@ -77,24 +99,30 @@ export async function sendLoginOtp(formData: FormData) {
   const email = formData.get("email") as string;
   if (!email) return { error: "Email is required" };
 
+  const ip = await clientIp();
+  if (!(await authLimit(`auth:otp-send:ip:${ip}`, OTP_SEND_IP_LIMIT, OTP_SEND_IP_WINDOW_MS))) {
+    return { error: TRY_LATER };
+  }
+
   const user = await prisma.adminUser.findUnique({ where: { email } });
-  if (!user) {
-    // don't reveal whether the account exists
+  // same response whether or not the account exists
+  if (!user || user.failedAttempts < MAX_FAILED_ATTEMPTS) {
     return { success: true };
   }
 
-  if (user.failedAttempts < MAX_FAILED_ATTEMPTS) {
-    return { error: "OTP login is only available after 3 failed password attempts." };
+  if (!(await authLimit(`auth:otp-send:user:${user.id}`, OTP_SEND_USER_LIMIT, OTP_SEND_USER_WINDOW_MS))) {
+    return { error: TRY_LATER };
   }
 
-  const otp = crypto.randomInt(100000, 999999).toString();
-  const hashedOtp = await bcrypt.hash(otp, 10);
+  const otp = randomInt(100000, 1000000).toString();
+  const hashedOtp = sha256(otp);
 
   await prisma.adminUser.update({
     where: { id: user.id },
     data: {
       otp: hashedOtp,
       otpExpiresAt: new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000),
+      otpAttempts: 0,
     },
   });
 
@@ -118,19 +146,39 @@ export async function verifyLoginOtp(formData: FormData) {
   if (new Date() > user.otpExpiresAt) {
     await prisma.adminUser.update({
       where: { id: user.id },
-      data: { otp: null, otpExpiresAt: null },
+      data: { otp: null, otpExpiresAt: null, otpAttempts: 0 },
     });
     return { error: "OTP has expired. Please request a new one." };
   }
 
-  const isValid = await bcrypt.compare(otp, user.otp);
+  if (user.otpAttempts >= MAX_OTP_GUESSES) {
+    await prisma.adminUser.update({
+      where: { id: user.id },
+      data: { otp: null, otpExpiresAt: null, otpAttempts: 0 },
+    });
+    return { error: "Too many incorrect codes. Please request a new one." };
+  }
+
+  const isValid = safeEqual(sha256(otp), user.otp);
   if (!isValid) {
+    const next = user.otpAttempts + 1;
+    if (next >= MAX_OTP_GUESSES) {
+      await prisma.adminUser.update({
+        where: { id: user.id },
+        data: { otp: null, otpExpiresAt: null, otpAttempts: 0 },
+      });
+      return { error: "Too many incorrect codes. Please request a new one." };
+    }
+    await prisma.adminUser.update({
+      where: { id: user.id },
+      data: { otpAttempts: next },
+    });
     return { error: "Invalid OTP" };
   }
 
   await prisma.adminUser.update({
     where: { id: user.id },
-    data: { failedAttempts: 0, otp: null, otpExpiresAt: null },
+    data: { failedAttempts: 0, otp: null, otpExpiresAt: null, otpAttempts: 0 },
   });
 
   const token = await signToken({ userId: user.id, email: user.email, role: user.role });
@@ -203,15 +251,21 @@ export async function forgotPassword(formData: FormData) {
   // always succeed, no email enumeration
   if (!user) return { success: true };
 
-  const token = await new SignJWT({ userId: user.id, email: user.email })
-    .setProtectedHeader({ alg: "HS256" })
-    .setExpirationTime("15m")
-    .sign(RESET_SECRET);
+  const raw = randomToken(32);
+  const hash = sha256(raw);
+
+  await prisma.adminUser.update({
+    where: { id: user.id },
+    data: {
+      resetTokenHash: hash,
+      resetTokenExpiresAt: new Date(Date.now() + RESET_EXPIRY_MINUTES * 60 * 1000),
+    },
+  });
 
   const headersList = await headers();
   const host = headersList.get("host") || "localhost:3001";
   const protocol = headersList.get("x-forwarded-proto") || "http";
-  const resetUrl = `${protocol}://${host}/reset-password?token=${token}`;
+  const resetUrl = `${protocol}://${host}/reset-password?token=${raw}`;
 
   await sendResetEmail(user.email, resetUrl);
   return { success: true };
@@ -223,18 +277,30 @@ export async function resetPassword(token: string, newPassword: string, confirmP
   if (newPassword.length < 6) return { error: "Password must be at least 6 characters" };
   if (newPassword !== confirmPassword) return { error: "Passwords do not match" };
 
-  let payload: { userId: string; email: string };
-  try {
-    const result = await jwtVerify(token, RESET_SECRET);
-    payload = result.payload as { userId: string; email: string };
-  } catch {
+  const hash = sha256(token);
+  const user = await prisma.adminUser.findFirst({
+    where: {
+      resetTokenHash: hash,
+      resetTokenExpiresAt: { gt: new Date() },
+    },
+  });
+
+  if (!user) {
     return { error: "Reset link has expired or is invalid" };
   }
 
   const hashedPassword = await bcrypt.hash(newPassword, 10);
   await prisma.adminUser.update({
-    where: { id: payload.userId },
-    data: { password: hashedPassword, failedAttempts: 0, otp: null, otpExpiresAt: null },
+    where: { id: user.id },
+    data: {
+      password: hashedPassword,
+      failedAttempts: 0,
+      otp: null,
+      otpExpiresAt: null,
+      otpAttempts: 0,
+      resetTokenHash: null,
+      resetTokenExpiresAt: null,
+    },
   });
 
   return { success: true };

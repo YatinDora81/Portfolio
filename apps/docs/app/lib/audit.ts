@@ -31,7 +31,7 @@ export const WHERE: Record<Entity, string> = {
 };
 
 const SECRET: Record<string, Set<string>> = {
-  adminUser: new Set(["password", "otp", "otpExpiresAt"]),
+  adminUser: new Set(["password", "otp", "otpExpiresAt", "resetTokenHash", "resetTokenExpiresAt"]),
 };
 
 const IGNORED = new Set(["id", "createdAt", "updatedAt"]);
