@@ -97,7 +97,7 @@ export default async function MessagesPage({
       },
     }),
     selectedPromise,
-    prisma.replyTemplate.findMany({ orderBy: [{ useCount: "desc" }, { name: "asc" }] }),
+    prisma.replyTemplate.findMany({ orderBy: [{ useCount: "desc" }, { name: "asc" }], take: 200 }),
   ]);
 
   const byStatus: Partial<Record<MessageStatus, number>> = {};
