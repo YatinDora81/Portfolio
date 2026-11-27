@@ -3,11 +3,11 @@ import "server-only";
 import { prisma } from "db";
 import type {
   RevalidationLogModel,
-  RevalidationScope,
   RevalidationStatus,
   RevalidationTrigger,
   TagStateModel,
 } from "db";
+import { recordRevalidation } from "db/revalidation-log";
 import { env } from "@repo/config/env";
 import { logger } from "@repo/shared/logger";
 
@@ -33,13 +33,6 @@ export type RevalidateOpts = {
 const TIMEOUT_MS = 8000;
 
 const ERROR_BODY_CHARS = 300;
-
-function scopeOf(paths: string[], tags: string[]): RevalidationScope {
-  if (paths.length > 0 && tags.length > 0) return "MIXED";
-  if (paths.length > 0) return "PATHS";
-  if (tags.length > 0) return "TAGS";
-  return "SITE";
-}
 
 export async function revalidate(opts: RevalidateOpts): Promise<RevalidateResult> {
   const paths = opts.paths ?? [];
@@ -82,46 +75,18 @@ export async function revalidate(opts: RevalidateOpts): Promise<RevalidateResult
   const durationMs = Date.now() - started;
 
   try {
-    const now = new Date();
-    const actor = opts.actorId
-      ? await prisma.adminUser.findUnique({
-          where: { id: opts.actorId },
-          select: { id: true, name: true },
-        })
-      : null;
-
-    await prisma.revalidationLog.create({
-      data: {
-        scope: scopeOf(paths, tags),
-        paths,
-        tags,
-        trigger: opts.trigger,
-        entityType: opts.entityType,
-        entityId: opts.entityId,
-        actorId: actor?.id,
-        actorName: actor?.name,
-        status,
-        httpStatus,
-        durationMs,
-        error,
-      },
+    await recordRevalidation({
+      paths,
+      tags,
+      trigger: opts.trigger,
+      status,
+      durationMs,
+      httpStatus,
+      error,
+      entityType: opts.entityType,
+      entityId: opts.entityId,
+      actorId: opts.actorId,
     });
-
-    for (const tag of tags) {
-      if (status === "SUCCESS") {
-        await prisma.tagState.upsert({
-          where: { tag },
-          create: { tag, lastSuccessAt: now, lastAttemptAt: now, consecutiveFails: 0 },
-          update: { lastSuccessAt: now, lastAttemptAt: now, consecutiveFails: 0 },
-        });
-      } else {
-        await prisma.tagState.upsert({
-          where: { tag },
-          create: { tag, lastSuccessAt: new Date(0), lastAttemptAt: now, consecutiveFails: 1 },
-          update: { lastAttemptAt: now, consecutiveFails: { increment: 1 } },
-        });
-      }
-    }
   } catch (e) {
     logger.error("revalidate", "failed to write log", { err: String(e) });
   }

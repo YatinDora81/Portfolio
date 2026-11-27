@@ -9,6 +9,7 @@
     "./maintenance": "./src/maintenance.ts",
     "./publish-due": "./src/publish-due.ts",
     "./rate-limit": "./src/rate-limit.ts",
+    "./revalidation-log": "./src/revalidation-log.ts",
     "./rollup": "./src/rollup.ts",
     "./visibility": "./src/visibility.ts"
   },
