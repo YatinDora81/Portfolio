@@ -92,7 +92,12 @@ export async function login(formData: FormData) {
     data: { failedAttempts: 0, otp: null, otpExpiresAt: null, otpAttempts: 0 },
   });
 
-  const token = await signToken({ userId: user.id, email: user.email, role: user.role });
+  const token = await signToken({
+    userId: user.id,
+    email: user.email,
+    role: user.role,
+    sv: user.sessionVersion,
+  });
   await setSessionCookie(token);
   redirect(next);
 }
@@ -184,7 +189,12 @@ export async function verifyLoginOtp(formData: FormData) {
     data: { failedAttempts: 0, otp: null, otpExpiresAt: null, otpAttempts: 0 },
   });
 
-  const token = await signToken({ userId: user.id, email: user.email, role: user.role });
+  const token = await signToken({
+    userId: user.id,
+    email: user.email,
+    role: user.role,
+    sv: user.sessionVersion,
+  });
   await setSessionCookie(token);
   redirect(next);
 }
@@ -238,10 +248,24 @@ export async function changePassword(formData: FormData) {
   }
 
   const hashedPassword = await bcrypt.hash(newPassword, 10);
-  await prisma.adminUser.update({
+  const updated = await prisma.adminUser.update({
     where: { id: targetUserId },
-    data: { password: hashedPassword },
+    data: {
+      password: hashedPassword,
+      sessionVersion: { increment: 1 },
+    },
+    select: { id: true, email: true, role: true, sessionVersion: true },
   });
+
+  if (isOwnPassword) {
+    const token = await signToken({
+      userId: updated.id,
+      email: updated.email,
+      role: updated.role,
+      sv: updated.sessionVersion,
+    });
+    await setSessionCookie(token);
+  }
 
   return { success: true };
 }
@@ -297,6 +321,7 @@ export async function resetPassword(token: string, newPassword: string, confirmP
     where: { id: user.id },
     data: {
       password: hashedPassword,
+      sessionVersion: { increment: 1 },
       failedAttempts: 0,
       otp: null,
       otpExpiresAt: null,

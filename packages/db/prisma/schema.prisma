@@ -479,6 +479,7 @@ model AdminUser {
   password String
   name     String
   role     AdminRole @default(ADMIN)
+  sessionVersion Int  @default(0)
 
   failedAttempts Int       @default(0)
   lockedUntil    DateTime?

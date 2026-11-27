@@ -11,11 +11,14 @@ export type VerifiedAdmin = { id: string; email: string; role: AdminRole };
 export const getVerifiedAdmin = cache(async (): Promise<VerifiedAdmin | null> => {
   const session = await getSession();
   if (!session) return null;
+  if (!session.userId || !session.email || !session.role) return null;
   const user = await prisma.adminUser.findUnique({
     where: { id: session.userId },
-    select: { id: true, email: true, role: true },
+    select: { id: true, email: true, role: true, sessionVersion: true },
   });
-  return user;
+  if (!user) return null;
+  if ((session.sv ?? 0) !== user.sessionVersion) return null;
+  return { id: user.id, email: user.email, role: user.role };
 });
 
 export function hasRole(admin: VerifiedAdmin, min: AdminRole): boolean {

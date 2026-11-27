@@ -763,7 +763,14 @@ async function updateRow(
       if (!target) fail("That account no longer exists.");
       assertOutranks(actor.role, target.role, "edit this account");
 
-      const data: { email?: string; username?: string; name?: string; role?: Role; password?: string } = {};
+      const data: {
+        email?: string;
+        username?: string;
+        name?: string;
+        role?: Role;
+        password?: string;
+        sessionVersion?: { increment: number };
+      } = {};
       if (present(f, "email")) data.email = req(f, "email", entity);
       if (present(f, "username")) data.username = req(f, "username", entity);
       if (present(f, "name")) data.name = req(f, "name", entity);
@@ -774,6 +781,7 @@ async function updateRow(
         data.role = nextRole;
       }
       if (passwordHash) data.password = passwordHash;
+      if (data.role !== undefined || passwordHash) data.sessionVersion = { increment: 1 };
       nonEmpty(data, entity);
       await tx.adminUser.update({ where: { id }, data });
       return;
@@ -817,6 +825,7 @@ async function deleteRow(tx: TxClient, entity: Entity, id: string, actor: Actor)
       const target = await tx.adminUser.findUnique({ where: { id }, select: { role: true } });
       if (!target) fail("That account no longer exists.");
       assertOutranks(actor.role, target.role, "delete this account");
+      await tx.adminUser.update({ where: { id }, data: { sessionVersion: { increment: 1 } } });
       await tx.adminUser.delete({ where: { id } });
       return;
     }
