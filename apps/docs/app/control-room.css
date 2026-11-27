@@ -176,6 +176,8 @@
 @keyframes slidebar { from { left: -38% } to { left: 104% } }
 
 .content { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; padding: 24px 28px 32px; position: relative }
+/* notes is full-bleed — never let its overflow create a second blank scrollbar under the shell */
+.content:has(.nt) { overflow: hidden; padding: 0; scrollbar-gutter: auto }
 .view { max-width: 1060px; margin: 0 auto; animation: up .32s cubic-bezier(.3, .7, .3, 1) both }
 .view.wide { max-width: 1600px }
 @keyframes up { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
@@ -1265,14 +1267,39 @@ a.abt-l:hover .abt-go { color: var(--accT) }
 }
 
 .nt {
-  position: absolute; inset: 0; min-height: 0;
+  position: absolute; inset: 0; min-height: 0; overflow: hidden;
   display: grid; grid-template-columns: 278px minmax(0, 1fr)
 }
 .nt-tp { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line2); background: var(--bg) }
 .nt-tp-head { flex: none; display: flex; align-items: center; gap: 4px; padding: 11px 12px 9px; border-bottom: 1px solid var(--line2) }
 .nt-tp-eyebrow { flex: 1; font-family: var(--mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--faint) }
-.nt-iconbtn { padding: 6px; border-radius: 7px; color: var(--faint); display: inline-flex; transition: color .13s, background .13s }
+.nt-iconbtn {
+  position: relative; padding: 6px; border-radius: 7px; color: var(--faint);
+  display: inline-flex; transition: color .13s, background .13s
+}
 .nt-iconbtn:hover { color: var(--ink); background: var(--bg2) }
+.nt-iconbtn[data-tip]::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 7px); left: 50%;
+  transform: translateX(-50%) translateY(-2px); z-index: 40;
+  padding: 4px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+  font-family: var(--sans, inherit); font-size: 11.5px; font-weight: 500; line-height: 1.3;
+  color: var(--card); background: var(--ink); box-shadow: var(--shadow);
+  opacity: 0; visibility: hidden; transition: opacity .12s ease, transform .12s ease, visibility .12s
+}
+.nt-iconbtn[data-tip]:hover::after,
+.nt-iconbtn[data-tip]:focus-visible::after {
+  opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0)
+}
+.nt-tp-head .nt-iconbtn:last-child[data-tip]::after,
+.nt-tp-head .nt-iconbtn:nth-last-child(2)[data-tip]::after {
+  left: auto; right: 0; transform: translateY(-2px)
+}
+.nt-tp-head .nt-iconbtn:last-child[data-tip]:hover::after,
+.nt-tp-head .nt-iconbtn:last-child[data-tip]:focus-visible::after,
+.nt-tp-head .nt-iconbtn:nth-last-child(2)[data-tip]:hover::after,
+.nt-tp-head .nt-iconbtn:nth-last-child(2)[data-tip]:focus-visible::after {
+  transform: translateY(0)
+}
 .nt-filter {
   flex: none; display: flex; align-items: center; gap: 8px; margin: 10px 12px 4px; padding: 6px 9px;
   color: var(--faint); background: var(--card); border: 1px solid var(--line2); border-radius: var(--r1);
@@ -1296,8 +1323,8 @@ a.abt-l:hover .abt-go { color: var(--accT) }
 .nt-foot { flex: none; padding: 8px; border-top: 1px solid var(--line2) }
 .nt-empty { padding: 26px 16px; text-align: center; font-size: 12.5px; line-height: 1.6; color: var(--faint) }
 .nt-col { min-width: 0; min-height: 0; display: flex; flex-direction: column }
-.nt-pane { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 22px 30px 72px }
-.nt-pane > * { width: 100%; max-width: 860px; margin-inline: auto }
+.nt-pane { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 22px 30px 40px }
+.nt-pane > * { width: 100%; max-width: 860px; margin-inline: auto; min-width: 0 }
 
 .nt-tree { outline: none }
 .nt-group { margin-left: 14px; padding-left: 5px; border-left: 1px solid var(--line2) }
@@ -1368,16 +1395,25 @@ a.abt-l:hover .abt-go { color: var(--accT) }
 .nt-dots.lo { color: var(--bad) }
 .nt-dots.mid { color: var(--ambT) }
 .nt-dots.hi { color: var(--goodT) }
-.nt-answer { max-width: 70ch; border-top: 1px solid var(--line2); padding-top: 16px; font-size: 14.5px; line-height: 1.75; color: var(--ink) }
+.nt-answer { border-top: 1px solid var(--line2); padding-top: 16px; font-size: 14.5px; line-height: 1.75; color: var(--ink) }
+/* prose keeps its measure; live HTML blocks and tables take the pane */
+.nt-answer > :not(.nt-html):not(.nt-table) { max-width: 70ch }
 .nt-answer p { margin-bottom: 13px }
 .nt-answer p:last-child { margin-bottom: 0 }
-.nt-answer h3 { font-family: var(--disp); font-size: 15px; font-weight: 600; letter-spacing: -.01em; margin: 20px 0 8px }
-.nt-answer h3:first-child { margin-top: 0 }
+.nt-answer h1, .nt-answer h2, .nt-answer h3, .nt-answer h4, .nt-answer h5, .nt-answer h6 {
+  font-family: var(--disp); font-weight: 600; letter-spacing: -.01em; margin: 22px 0 8px; line-height: 1.3
+}
+.nt-answer h1 { font-size: 22px }
+.nt-answer h2 { font-size: 18px }
+.nt-answer h3 { font-size: 15px }
+.nt-answer h4, .nt-answer h5, .nt-answer h6 { font-size: 14px; color: var(--dim) }
+.nt-answer > :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0 }
 .nt-answer ul, .nt-answer ol { margin: 0 0 13px; padding-left: 20px }
 .nt-answer li { margin-bottom: 5px }
 .nt-answer li:last-child { margin-bottom: 0 }
 .nt-answer li::marker { color: var(--faint) }
 .nt-answer blockquote { margin: 14px 0; padding: 2px 0 2px 14px; border-left: 2px solid var(--line); color: var(--dim) }
+.nt-answer hr { margin: 22px 0; border: none; border-top: 1px solid var(--line2) }
 .nt-answer a { color: var(--accT); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px }
 .nt-answer a:hover { text-decoration-thickness: 2px }
 .nt-answer code { font-family: var(--mono); font-size: 12.5px; background: var(--bg2); border-radius: 4px; padding: 1px 5px }
@@ -1387,6 +1423,13 @@ a.abt-l:hover .abt-go { color: var(--accT) }
   overflow-x: auto
 }
 .nt-answer pre code { background: none; padding: 0; font-size: inherit }
+.nt-table { margin: 14px 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--line2); border-radius: var(--r2) }
+.nt-table table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.45 }
+.nt-table th, .nt-table td { padding: 8px 12px; border-bottom: 1px solid var(--line2); text-align: left; vertical-align: top }
+.nt-table th { font-weight: 600; background: var(--bg1); color: var(--ink); white-space: nowrap }
+.nt-table tbody tr:last-child td { border-bottom: none }
+.nt-table tbody tr:hover td { background: var(--bg1) }
+.nt-table code { font-size: 11.5px }
 .nt-q { margin: 16px 0; padding: 14px 16px; background: var(--bg1); border: 1px solid var(--line2); border-radius: var(--r2) }
 .nt-q-ask { font-weight: 500; margin-bottom: 11px }
 .nt-q-opts { display: flex; flex-direction: column; gap: 7px }
@@ -1445,6 +1488,94 @@ a.abt-l:hover .abt-go { color: var(--accT) }
 .nt-call.tip .nt-call-t { color: var(--goodT) }
 .nt-call.warn { border-left-color: var(--amber); background: var(--amber-soft) }
 .nt-call.warn .nt-call-t { color: var(--ambT) }
+
+.nt-html {
+  margin: 18px 0; border: 1px solid var(--line2); border-radius: var(--r2);
+  background: var(--card); overflow: hidden; font-size: 13px; line-height: 1.5
+}
+.nt-html-bar {
+  display: flex; align-items: center; gap: 8px; padding: 6px 7px 6px 12px;
+  background: var(--bg1); border-bottom: 1px solid var(--line2)
+}
+.nt-html-ic { display: inline-flex; color: var(--c1) }
+.nt-html-name {
+  flex: 1; min-width: 0; font-family: var(--mono); font-size: 11.5px; color: var(--dim);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap
+}
+.nt-seg { display: inline-flex; gap: 2px; padding: 2px; background: var(--bg2); border-radius: 8px }
+.nt-seg button {
+  padding: 3px 9px; font-size: 11.5px; font-weight: 500; line-height: 1.5; color: var(--dim);
+  border-radius: 6px; transition: color .13s, background .13s, box-shadow .13s
+}
+.nt-seg button:hover { color: var(--ink) }
+.nt-seg button[aria-pressed='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(17, 17, 22, .1) }
+.dark .nt-seg button[aria-pressed='true'] { background: var(--bg3); box-shadow: none }
+.nt-html-tools { display: inline-flex; gap: 1px }
+.nt-html-btn { padding: 5px; border-radius: 6px; color: var(--faint); display: inline-flex; transition: color .13s, background .13s }
+.nt-html-btn:hover { color: var(--ink); background: var(--bg2) }
+.nt-html-btn.done { color: var(--goodT) }
+
+.nt-html-body { display: grid; grid-template-columns: minmax(0, 1fr) }
+.nt-html[data-view='preview'] .nt-html-cw { display: none }
+.nt-html[data-view='code'] .nt-html-frame { display: none }
+.nt-html[data-view='split'] .nt-html-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 220px; max-height: 420px }
+.nt-html[data-view='split'] .nt-html-cw { position: relative; min-height: 0; overflow: hidden; border-right: 1px solid var(--line2) }
+.nt-html[data-view='split'] .nt-html-code { position: absolute; inset: 0; max-height: none }
+.nt-html[data-view='split'] .nt-html-frame { max-height: none; overflow: hidden }
+.nt-html[data-view='split'] .nt-html-frame iframe { height: 100% !important }
+
+.nt-html-frame { position: relative; min-width: 0; max-height: 420px; overflow: auto; background: #fff }
+.nt-html-frame iframe { display: block; width: 100%; height: 200px; border: 0; background: #fff; transition: height .18s ease }
+
+.nt-html-code {
+  display: flex; max-height: 420px; overflow: auto; background: var(--bg1);
+  font-family: var(--mono); font-size: 12px; line-height: 1.65; color: var(--ink)
+}
+.nt-html-gut {
+  flex: none; position: sticky; left: 0; padding: 11px 10px 11px 12px; text-align: right; white-space: pre;
+  color: var(--faint); opacity: .7; user-select: none; background: var(--bg1); border-right: 1px solid var(--line2)
+}
+.nt-html .nt-html-code pre {
+  flex: 1; min-width: max-content; margin: 0; padding: 11px 14px; font: inherit; color: inherit;
+  background: none; border: 0; border-radius: 0; overflow: visible; max-width: none
+}
+.nt-html .nt-html-code code { font: inherit; background: none; padding: 0; border-radius: 0; color: inherit }
+
+.nt-html-foot {
+  display: flex; align-items: center; gap: 10px; padding: 5px 12px; border-top: 1px solid var(--line2);
+  font-family: var(--mono); font-size: 10px; color: var(--faint)
+}
+.nt-html-lock { flex: none; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap }
+.nt-html-err {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 1px 7px; color: var(--bad); background: var(--bad-soft); border-radius: 5px
+}
+.nt-html-size { margin-left: auto; flex: none; white-space: nowrap; font-variant-numeric: tabular-nums }
+
+.nt-ov {
+  position: fixed; inset: 0; z-index: 100; display: flex; padding: 28px;
+  background: var(--veil); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px)
+}
+.nt-ov-card {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--card); border: 1px solid var(--line2); border-radius: var(--r3); box-shadow: var(--shadow)
+}
+.nt-ov-stage {
+  flex: 1; min-height: 0; display: flex; justify-content: center; padding: 18px; overflow: auto;
+  background-color: var(--bg1);
+  background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 14px 14px
+}
+.nt-ov-stage iframe {
+  width: 100%; height: 100%; border: 0; border-radius: 6px; background: #fff; box-shadow: var(--shadow);
+  transition: max-width .2s ease
+}
+
+@media (max-width: 860px) {
+  .nt-html[data-view='split'] .nt-html-body { grid-template-columns: minmax(0, 1fr) }
+  .nt-html[data-view='split'] .nt-html-cw { position: static; border-right: 0; border-bottom: 1px solid var(--line2) }
+  .nt-html[data-view='split'] .nt-html-code { position: static; max-height: 260px }
+  .nt-ov { padding: 10px }
+}
 
 .nt-sibs { margin-top: 22px; padding-top: 15px; border-top: 1px solid var(--line2) }
 .nt-sibs-lb { margin-bottom: 9px; font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint) }
@@ -1529,6 +1660,28 @@ a.abt-l:hover .abt-go { color: var(--accT) }
 
 .nt-stat { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 18px }
 .nt-stat > div { min-width: 92px; padding: 9px 13px; background: var(--bg1); border-radius: var(--r1) }
+.nt-howto {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; margin: 0 0 18px; padding: 13px 15px;
+  border: 1px solid var(--line2); border-radius: var(--r2); background: var(--accS);
+  color: inherit; text-align: left; font: inherit; cursor: pointer;
+  transition: border-color .14s, background .14s
+}
+.nt-howto:hover { border-color: var(--c1); background: var(--bg1) }
+.nt-howto-ic { flex: none; margin-top: 1px; color: var(--c1) }
+.nt-howto-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px }
+.nt-howto-t { font-weight: 600; font-size: 14px; color: var(--accT) }
+.nt-howto-d { font-size: 12.5px; line-height: 1.55; color: var(--dim) }
+.nt-howto-lead { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: var(--dim) }
+.nt-howto-body { border-top: none; padding-top: 0; font-size: 13.5px }
+.nt-howto-body > :not(.nt-html):not(.nt-table) { max-width: none }
+.modal.nt-howto-modal { max-height: 90vh; max-height: 90dvh }
+.modal.nt-howto-modal .modal-b { padding-top: 14px }
+.nt-howto-inline {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: auto; padding: 0 2px; margin: 0; font-size: inherit; font-weight: 600;
+  color: var(--accT); background: none; border: none; box-shadow: none;
+}
+.nt-howto-inline:hover { color: var(--ink); background: none }
 .nt-sv { font-family: var(--disp); font-size: 19px; font-weight: 600; letter-spacing: -.02em }
 .nt-sl { margin-top: 2px; font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint) }
 .nt-list { display: grid; gap: 7px; margin-top: 6px }
@@ -1664,6 +1817,19 @@ a.abt-l:hover .abt-go { color: var(--accT) }
 }
 .nt-imp-help[open] > summary::before { transform: rotate(90deg) }
 .nt-imp-help > summary:hover { color: var(--ink) }
+.nt-imp-howto {
+  display: flex; flex-direction: column; gap: 8px;
+  margin: 0 0 14px; padding: 12px; border-radius: var(--r1);
+  background: var(--bg1); border: 1px solid var(--line2);
+}
+.nt-imp-howto-btn { align-self: flex-start }
+.nt-imp-howto-d { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--dim) }
+.nt-imp-link {
+  display: inline; padding: 0; margin: 0; border: none; background: none;
+  font: inherit; font-weight: 600; color: var(--accT); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 2px;
+}
+.nt-imp-link:hover { color: var(--ink) }
 .nt-imp-p { padding: 0 12px; margin-bottom: 9px; font-size: 12.5px; line-height: 1.65; color: var(--dim) }
 
 .nt-imp-ul { padding: 0 12px 0 30px; margin-bottom: 11px; font-size: 12.5px; line-height: 1.7; color: var(--dim); list-style: disc }
@@ -1673,7 +1839,14 @@ a.abt-l:hover .abt-go { color: var(--accT) }
   margin: 0 12px 11px; padding: 10px 12px; overflow-x: auto; background: var(--bg2); border-radius: var(--r1);
   font-family: var(--mono); font-size: 11px; line-height: 1.6; color: var(--dim); white-space: pre
 }
+.nt-imp-limits {
+  margin: 0 0 12px; padding: 7px 10px; border-radius: var(--r1); border: 1px solid var(--line2);
+  background: var(--bg1); font-family: var(--mono); font-size: 11px; letter-spacing: .02em; color: var(--faint);
+}
 .nt-imp-try { margin: 0 12px 11px }
+.nt-imp-try-row {
+  display: flex; flex-wrap: wrap; gap: 7px; margin: 0 12px 12px;
+}
 .nt-imp-file { display: flex; align-items: center; gap: 7px; margin-top: 9px }
 .nt-imp-file label { cursor: pointer }
 .nt-imp-sum { display: flex; flex-wrap: wrap; gap: 6px; margin: 15px 0 9px }
