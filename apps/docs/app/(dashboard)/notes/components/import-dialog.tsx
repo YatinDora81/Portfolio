@@ -1,12 +1,15 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState, useTransition, type ReactNode } from "react";
-import { IconAlertTriangle, IconFileImport, IconFileText, IconFolder, IconUpload } from "@tabler/icons-react";
+import { IconAlertTriangle, IconBook2, IconFileImport, IconFileText, IconFolder, IconUpload } from "@tabler/icons-react";
 import { Dialog } from "@/components/ui/dialog";
 import { importVault } from "@/lib/actions/notes";
+import { HowToDialog } from "./how-to-dialog";
 import {
+  MAX_BODY,
   MAX_DEPTH,
   MAX_JSON_BYTES,
+  MAX_NODES,
   SHAPE_LABEL,
   fileRoots,
   parseImport,
@@ -34,7 +37,7 @@ function rootNoun(roots: VaultNode[]): string {
   return plural(roots.length, "note");
 }
 
-const EXAMPLE = `[
+const EXAMPLE_NESTED = `[
   { "title": "DSA", "children": [
       { "title": "Graphs", "children": [
           {
@@ -49,9 +52,69 @@ const EXAMPLE = `[
   ]}
 ]`;
 
-const BLOCKS_EXAMPLE = `{
-  "title": "Which of these is O(log n)?",
-  "body": "::: quiz\\n- Linear search\\n+ Binary search\\n= It halves the range each step.\\n:::\\n\\n::: note Remember\\nThe input has to be sorted.\\n:::"
+const EXAMPLE_WRAPPER = `{
+  "version": 1,
+  "notes": ${EXAMPLE_NESTED}
+}`;
+
+const EXAMPLE_BLOCKS = `[
+  {
+    "title": "Which of these is O(log n)?",
+    "body": "::: quiz\\n- Linear search\\n+ Binary search\\n= It halves the range each step.\\n:::\\n\\n::: note Remember\\nThe input has to be sorted.\\n:::",
+    "tags": ["complexity"],
+    "confidence": "shaky"
+  }
+]`;
+
+const EXAMPLE_VAULT = `{
+  "format": "yatindora.notes.vault",
+  "version": 1,
+  "exportedAt": "2026-01-15T12:00:00.000Z",
+  "count": 3,
+  "nodes": [
+    {
+      "id": "fold_dsa",
+      "parentId": null,
+      "kind": "FOLDER",
+      "title": "DSA",
+      "slug": "dsa",
+      "path": "/dsa",
+      "depth": 1,
+      "sortOrder": 0,
+      "body": "",
+      "tags": [],
+      "confidence": 0,
+      "lastRevisedAt": null
+    },
+    {
+      "id": "q_dijkstra",
+      "parentId": "fold_dsa",
+      "kind": "QUESTION",
+      "title": "Dijkstra vs Bellman-Ford",
+      "slug": "dijkstra-vs-bellman-ford",
+      "path": "/dsa/dijkstra-vs-bellman-ford",
+      "depth": 2,
+      "sortOrder": 0,
+      "body": "Dijkstra assumes non-negative weights.",
+      "tags": ["graphs"],
+      "confidence": 3,
+      "lastRevisedAt": null
+    },
+    {
+      "id": "q_bfs",
+      "parentId": "fold_dsa",
+      "kind": "QUESTION",
+      "title": "When is BFS enough for shortest path?",
+      "slug": "when-is-bfs-enough",
+      "path": "/dsa/when-is-bfs-enough",
+      "depth": 2,
+      "sortOrder": 1,
+      "body": "",
+      "tags": [],
+      "confidence": 0,
+      "lastRevisedAt": null
+    }
+  ]
 }`;
 
 type Preview =
@@ -106,66 +169,89 @@ function PreviewTree({ nodes }: { nodes: VaultNode[] }) {
   );
 }
 
-function Instructions({ onUseExample }: { onUseExample: () => void }) {
+function Instructions({
+  onUseExample,
+  onOpenHowTo,
+}: {
+  onUseExample: (json: string) => void;
+  onOpenHowTo: () => void;
+}) {
+  const mb = (MAX_JSON_BYTES / (1024 * 1024)).toFixed(0);
+  const bodyK = Math.round(MAX_BODY / 1000);
+
   return (
-    <details className="nt-imp-help">
-      <summary>What can I paste?</summary>
+    <>
+      <div className="nt-imp-howto">
+        <button type="button" className="btn pri nt-imp-howto-btn" onClick={onOpenHowTo}>
+          <IconBook2 size={14} stroke={1.7} />
+          Open full How to use
+        </button>
+        <p className="nt-imp-howto-d">
+          Every import shape with copy-paste examples (flat titles, trees, quizzes, HTML preview, vault export) —
+          paste that guide to Claude.
+        </p>
+      </div>
 
-      <p className="nt-imp-p">
-        <b>An outline you wrote.</b> Structure is containment: anything with <code>children</code> is a folder,
-        everything else is a question. Nothing is required but a title.
-      </p>
-      <pre className="nt-imp-code">{EXAMPLE}</pre>
-      <ul className="nt-imp-ul">
-        <li>
-          A plain string — <code>&quot;When is BFS enough?&quot;</code> — is a question with no answer yet.
-        </li>
-        <li>
-          <code>&quot;children&quot;: []</code> is how you say <i>empty folder</i>. Leave <code>children</code> out
-          entirely and it is a question instead.
-        </li>
-        <li>
-          <code>tags</code> takes <code>[&quot;a&quot;, &quot;b&quot;]</code> or <code>&quot;a, b&quot;</code>.
-          They are lowercased and de-duplicated on the way in.
-        </li>
-        <li>
-          <code>confidence</code> takes {CONF_LABELS.join(" · ")}, or 0–4. Anything else reads as unrated.
-        </li>
-        <li>
-          <code>body</code> is markdown, and belongs to questions — a folder carrying one is refused rather than
-          silently dropped.
-        </li>
-        <li>Order is kept, and folders may nest up to {MAX_DEPTH} deep.</li>
-      </ul>
-
-      <p className="nt-imp-p">
-        <b>Bodies can hold more than prose.</b> A body is markdown, so it can carry a clickable multiple-choice
-        question, a foldaway section, or a callout — newlines and all, escaped as <code>\n</code> the way JSON
-        wants them.
-      </p>
-      <pre className="nt-imp-code">{BLOCKS_EXAMPLE}</pre>
-      <ul className="nt-imp-ul">
-        <li>
-          In a <code>::: quiz</code>, <code>+</code> marks a correct choice and <code>-</code> a wrong one; two
-          correct choices turn it into checkboxes. <code>=</code> is the reason, revealed with the answer.
-        </li>
-        <li>
-          <code>::: details Title</code> folds anything away, containers included. <code>::: note</code>,{" "}
-          <code>::: tip</code> and <code>::: warn</code> are the three callouts. Close each one with{" "}
-          <code>:::</code>.
-        </li>
-      </ul>
-
-      <p className="nt-imp-p">
-        <b>Or a vault export.</b> The JSON from any Export button goes straight back in — bodies, tags, confidence
-        and revision dates included. Ids are reissued so it can land beside the original rather than on top of it.
+      <p className="nt-imp-limits">
+        Limits: {MAX_NODES.toLocaleString()} nodes · {MAX_DEPTH} depth · body ≤ {bodyK} k · JSON ≤ {mb} MB
       </p>
 
-      <button type="button" className="btn ghost nt-imp-try" onClick={onUseExample}>
-        <IconFileImport size={14} stroke={1.7} />
-        Put the example in the box
-      </button>
+    <details className="nt-imp-help" open>
+      <summary>What can I paste? (all import types)</summary>
+
+      <p className="nt-imp-p">
+        <b>Three shapes.</b> <code>A</code> nested outline <code>[…]</code> · <code>B</code> notes wrapper{" "}
+        <code>{`{ "notes": […] }`}</code> · <code>C</code> vault export (
+        <code>format: &quot;yatindora.notes.vault&quot;</code>). Full catalog:{" "}
+        <button type="button" className="nt-imp-link" onClick={onOpenHowTo}>
+          How to use → Import JSON
+        </button>
+        .
+      </p>
+
+      <p className="nt-imp-p">
+        <b>A — Nested outline.</b> Object with <code>children</code> (even <code>[]</code>) → folder · without →
+        question · plain string → title-only question. Fields: <code>title</code>, <code>body</code> (questions),{" "}
+        <code>tags</code> ({`["a","b"]`} or <code>&quot;a, b&quot;</code>), <code>confidence</code> (
+        {CONF_LABELS.join(" · ")} or 0–4).
+      </p>
+      <pre className="nt-imp-code">{EXAMPLE_NESTED}</pre>
+
+      <p className="nt-imp-p">
+        <b>Rich body.</b> Same markdown as the editor — quiz / callout / details / table /{" "}
+        <code>html preview</code>. Newlines as <code>\n</code>.
+      </p>
+      <pre className="nt-imp-code">{EXAMPLE_BLOCKS}</pre>
+
+      <p className="nt-imp-p">
+        <b>B — Notes wrapper.</b> Same tree inside <code>{`{ "version": 1, "notes": […] }`}</code> (
+        <code>version</code> optional).
+      </p>
+      <pre className="nt-imp-code">{EXAMPLE_WRAPPER}</pre>
+
+      <p className="nt-imp-p">
+        <b>C — Vault export.</b> Paste any Export → JSON. Bodies, tags, confidence,{" "}
+        <code>lastRevisedAt</code> included. Default Import reissues ids; Restore keeps them when offered.
+      </p>
+      <pre className="nt-imp-code">{EXAMPLE_VAULT}</pre>
+
+      <div className="nt-imp-try-row">
+        <button type="button" className="btn ghost" onClick={() => onUseExample(EXAMPLE_NESTED)}>
+          <IconFileImport size={14} stroke={1.7} />
+          Nested tree
+        </button>
+        <button type="button" className="btn ghost" onClick={() => onUseExample(EXAMPLE_BLOCKS)}>
+          Quiz body
+        </button>
+        <button type="button" className="btn ghost" onClick={() => onUseExample(EXAMPLE_WRAPPER)}>
+          Notes wrapper
+        </button>
+        <button type="button" className="btn ghost" onClick={() => onUseExample(EXAMPLE_VAULT)}>
+          Vault export
+        </button>
+      </div>
     </details>
+    </>
   );
 }
 
@@ -183,6 +269,7 @@ export function ImportButton({
   const go = useNoteNav();
   const { rows } = useVault();
   const [open, setOpen] = useState(false);
+  const [howToOpen, setHowToOpen] = useState(false);
   const [text, setText] = useState("");
   const [mode, setMode] = useState<ImportMode>("into");
   const [folders, setFolders] = useState<FolderMode>("merge");
@@ -255,7 +342,7 @@ export function ImportButton({
 
   const count = preview?.ok ? preview.nodes.length : 0;
 
-  const what = parentTitle ? `Paste notes into “${parentTitle}”` : "Paste notes into the vault root";
+  const what = parentTitle ? `Import into “${parentTitle}”` : "Import";
 
   return (
     <>
@@ -263,6 +350,7 @@ export function ImportButton({
         <button
           type="button"
           className="nt-iconbtn"
+          data-tip="Import"
           title={what}
           aria-label={what}
           aria-haspopup="dialog"
@@ -309,7 +397,10 @@ export function ImportButton({
           </span>
         </div>
 
-        <Instructions onUseExample={() => setText(EXAMPLE)} />
+        <Instructions
+          onUseExample={setText}
+          onOpenHowTo={() => setHowToOpen(true)}
+        />
 
         <div className="nt-field">
           <label className="nt-lb" htmlFor="nt-imp-json">
@@ -459,6 +550,8 @@ export function ImportButton({
           </p>
         ) : null}
       </Dialog>
+
+      <HowToDialog open={howToOpen} onClose={() => setHowToOpen(false)} />
     </>
   );
 }
