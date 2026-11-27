@@ -445,8 +445,6 @@ ANALYZE=true bun run build   # bundle treemaps under apps/web/.next/analyze/
 - **`cacheComponents` / `dynamicIO` are off** in both apps; `unstable_cache` is the strategy.
 - **CSP is strict** — adding a third-party script means editing the policy in `next.config.js`.
 - **Admin server-action body limit is 5 MB**, which is why uploads go direct to R2.
-- **`PORTFOLIO_URL` is vestigial.** `apps/docs/app/lib/revalidate.ts` still requires it, but
-  nothing imports that module — the live path is `lib/revalidation.ts` via `publishSite()`.
 
 ---
 

@@ -8,7 +8,6 @@
     "PREVIEW_SECRET",
     "SMTP_EMAIL",
     "SMTP_PASSWORD",
-    "PORTFOLIO_URL",
     "NODE_ENV",
     "GOOGLE_SHEET_ID",
     "GOOGLE_SHEET_TAB",
