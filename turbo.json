@@ -3,6 +3,7 @@
   "ui": "tui",
   "globalEnv": [
     "DATABASE_URL",
+    "DIRECT_URL",
     "REVALIDATE_SECRET",
     "JWT_SECRET",
     "PREVIEW_SECRET",

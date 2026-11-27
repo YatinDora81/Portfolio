@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
 type Col = { name: string; udt: string };
-type Table = { name: string; columns: Col[]; rows: Record<string, any>[] };
+type Table = { name: string; columns: Col[]; rows: Record<string, unknown>[] };
 type Dump = { generatedAt: string; source: { host: string; database: string }; tables: Table[] };
 
 const args = new Map<string, string>();
