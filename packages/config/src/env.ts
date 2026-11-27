@@ -20,6 +20,7 @@ const serverSchema = z
 
     PREVIEW_SECRET: blankIsUnset(z.string().min(32).optional()),
     CRON_SECRET: blankIsUnset(z.string().min(32).optional()),
+    REFER_TRACKING_SECRET: blankIsUnset(z.string().min(32).optional()),
 
     CONTACT_FORM_HMAC_SECRET: blankIsUnset(z.string().min(32).optional()),
     TURNSTILE_SECRET_KEY: blankIsUnset(z.string().min(1).optional()),

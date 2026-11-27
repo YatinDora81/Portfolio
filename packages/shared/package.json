@@ -11,6 +11,7 @@
     "./form-token": "./src/form-token.ts",
     "./logger": "./src/logger.ts",
     "./preview-token": "./src/preview-token.ts",
+    "./refer-token": "./src/refer-token.ts",
     "./request-facts": "./src/request-facts.ts",
     "./result": "./src/result.ts",
     "./slug": "./src/slug.ts",

@@ -12,6 +12,7 @@ interface TrackerRow {
   medium: string | null;
   campaign: string | null;
   content: string | null;
+  decodedContent: string | null;
   term: string | null;
   messageId: string | null;
   path: string;
@@ -33,18 +34,6 @@ const SEL_STYLE: React.CSSProperties = {
 function short(v: string | null, n = 42) {
   if (!v) return "—";
   return v.length > n ? `${v.slice(0, n)}…` : v;
-}
-
-function decodeUrlSafeBase64(value: string | null): string | null {
-  if (!value) return null;
-  try {
-    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-    const padding = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
-    const decoded = atob(normalized + padding);
-    return decoded || null;
-  } catch {
-    return null;
-  }
 }
 
 export function TrackerTable({ rows }: { rows: TrackerRow[] }) {
@@ -148,7 +137,7 @@ export function TrackerTable({ rows }: { rows: TrackerRow[] }) {
             r.medium,
             r.campaign,
             r.content,
-            decodeUrlSafeBase64(r.content),
+            r.decodedContent,
             r.term,
             r.messageId,
             r.path,
@@ -309,10 +298,10 @@ export function TrackerTable({ rows }: { rows: TrackerRow[] }) {
                 <td>{r.campaign || "—"}</td>
                 <td
                   style={{ fontFamily: "var(--mono)", fontSize: 11.5 }}
-                  title={decodeContent ? decodeUrlSafeBase64(r.content) || r.content || "" : r.content || ""}
+                  title={decodeContent ? r.decodedContent || r.content || "" : r.content || ""}
                 >
                   {decodeContent
-                    ? short(decodeUrlSafeBase64(r.content) || r.content, 36)
+                    ? short(r.decodedContent || r.content, 36)
                     : short(r.content, 36)}
                 </td>
                 <td>{r.term || "—"}</td>

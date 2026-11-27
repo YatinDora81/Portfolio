@@ -1,8 +1,11 @@
 import { requirePageAdmin } from "@/lib/guard";
 import { prisma } from "db";
+import { env } from "@repo/config/env";
 import { PageHeader } from "@/components/shared/page-header";
 import UtmTracerChart from "@/components/utm-tracer-chart";
 import UtmRangePicker from "@/components/utm-range-picker";
+import { decodeBase64Url, indexContacts, matchContact, type ContactIndex } from "@/lib/refer-match";
+import { getSheetContacts } from "@/lib/sheet";
 import {
   DEFAULT_TRACKER_DAYS, UTM_TAGGED, getUtmSeriesForRange, parseRangeParam, toRangeParam,
 } from "@/lib/utm";
@@ -17,6 +20,15 @@ const MAX_RANGE_DAYS = 366;
 
 function localDay(d: Date, offset = 0) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + offset);
+}
+
+async function loadContactIndex(secret: string): Promise<ContactIndex> {
+  try {
+    const sheet = await getSheetContacts();
+    return indexContacts(sheet.contacts.map((c) => c.email), secret);
+  } catch {
+    return indexContacts([], secret);
+  }
 }
 
 function one(v: string | string[] | undefined) {
@@ -53,6 +65,13 @@ export default async function TrackerPage({
     }),
   ]);
 
+  const secret = env.REFER_TRACKING_SECRET;
+  const index = secret ? await loadContactIndex(secret) : null;
+  const decodedContent = (content: string | null): string | null => {
+    if (!content) return null;
+    return index ? matchContact(content, index) : decodeBase64Url(content);
+  };
+
   const first = utm.days[0] ?? "";
   const last = utm.days[utm.days.length - 1] ?? first;
   const span = first === last ? first : `${first} – ${last}`;
@@ -86,6 +105,7 @@ export default async function TrackerPage({
           medium: r.rawMedium,
           campaign: r.rawCampaign,
           content: r.rawContent,
+          decodedContent: decodedContent(r.rawContent),
           term: r.rawTerm,
           messageId: r.messageId,
           path: r.landingPath,

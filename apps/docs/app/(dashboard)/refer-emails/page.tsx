@@ -1,9 +1,11 @@
 import { requirePageAdmin } from "@/lib/guard";
 import Link from "next/link";
 import { prisma } from "db";
+import { env } from "@repo/config/env";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { decodeLegacyEmail, indexContacts, matchContact } from "@/lib/refer-match";
 import { getSheetContacts } from "@/lib/sheet";
 import { IconAlertTriangle, IconExternalLink } from "@tabler/icons-react";
 import { ReferEmailsList } from "./list";
@@ -13,17 +15,6 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const CODE: React.CSSProperties = { fontFamily: "var(--mono)", fontSize: 11, color: "var(--dim)" };
-
-function decodeUrlSafeBase64(value: string): string | null {
-  try {
-    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-    const padding = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
-    const decoded = Buffer.from(normalized + padding, "base64").toString("utf-8").trim().toLowerCase();
-    return decoded.includes("@") ? decoded : null;
-  } catch {
-    return null;
-  }
-}
 
 export default async function ReferEmailsPage() {
   await requirePageAdmin();
@@ -85,10 +76,13 @@ export default async function ReferEmailsPage() {
     take: 20000,
   });
 
+  const secret = env.REFER_TRACKING_SECRET;
+  const index = secret ? indexContacts(data.contacts.map((c) => c.email), secret) : null;
+
   const visitsByEmail = new Map<string, { count: number; lastVisitedAt: string }>();
   for (const hit of utmHits) {
     if (!hit.rawContent) continue;
-    const decoded = decodeUrlSafeBase64(hit.rawContent);
+    const decoded = index ? matchContact(hit.rawContent, index) : decodeLegacyEmail(hit.rawContent);
     if (!decoded) continue;
     const existing = visitsByEmail.get(decoded);
     if (!existing) {
