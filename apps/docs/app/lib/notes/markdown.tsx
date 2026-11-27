@@ -406,6 +406,7 @@ function link(token: string, key: string): ReactNode {
 function safeHref(url: string): string | null {
   const u = url.trim();
   if (/^https?:\/\//i.test(u)) return u;
+  if (/^mailto:/i.test(u)) return u;
   if (u.startsWith("#")) return u;
   if (u.startsWith("/") && !u.startsWith("//")) return u;
   return null;

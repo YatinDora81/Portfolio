@@ -167,6 +167,10 @@ describe("renderMarkdown · links", () => {
     expect(html("[docs](https://example.com/a?b=1)")).toBe('<p><a href="https://example.com/a?b=1">docs</a></p>');
   });
 
+  test("mailto is allowed for contact links", () => {
+    expect(html("[mail](mailto:test@example.com)")).toBe('<p><a href="mailto:test@example.com">mail</a></p>');
+  });
+
   test("site-relative and in-page targets are links", () => {
     expect(html("[notes](/notes)")).toBe('<p><a href="/notes">notes</a></p>');
     expect(html("[top](#top)")).toBe('<p><a href="#top">top</a></p>');
@@ -300,6 +304,32 @@ describe("renderMarkdown · containers", () => {
 });
 
 describe("renderMarkdown · safety and hygiene", () => {
+  const HOSTILE = [
+    `<script>alert(1)</script>`,
+    `<img src=x onerror=alert(1)>`,
+    `[x](javascript:alert(1))`,
+    `[x](JaVaScRiPt:alert(1))`,
+    `[x](data:text/html,<script>alert(1)</script>)`,
+    `![x](javascript:alert(1))`,
+    `[x](" onmouseover="alert(1))`,
+    `<a href="javascript:alert(1)">x</a>`,
+    "```\n</code></pre><script>alert(1)</script>\n```",
+  ] as const;
+
+  function tagsOf(value: string): string[] {
+    return value.toLowerCase().match(/<[^>]+>/g) ?? [];
+  }
+
+  for (const input of HOSTILE) {
+    test(`hostile input stays safe: ${JSON.stringify(input)}`, () => {
+      for (const tag of tagsOf(html(input))) {
+        expect(tag.startsWith("<script")).toBe(false);
+        expect(/\son\w+\s*=/.test(tag)).toBe(false);
+        expect(/(href|src)\s*=\s*["']?\s*(javascript|data|vbscript):/.test(tag)).toBe(false);
+      }
+    });
+  }
+
   test("markup in a body is text, not markup", () => {
     expect(html("<script>alert(1)</script>")).toBe("<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>");
   });

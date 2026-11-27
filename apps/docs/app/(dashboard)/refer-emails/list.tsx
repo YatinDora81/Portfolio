@@ -213,6 +213,44 @@ function sanitizeHtml(s: string): string {
     .replace(/\s(href|src|formaction)\s*=\s*javascript:[^\s>]*/gi, ' $1="#"');
 }
 
+function emailPreviewDoc(html: string): string {
+  const style = `
+    :root { color-scheme: light dark; }
+    body {
+      margin: 0;
+      padding: 20px 24px;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: #1f2937;
+      background: #ffffff;
+      word-break: break-word;
+    }
+    p, ul, ol, blockquote, pre, table { margin: 0.65em 0; }
+    ul, ol { padding-inline-start: 1.25rem; }
+    a { color: #2563eb; text-underline-offset: 2px; }
+    pre {
+      overflow-x: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    img { max-width: 100%; height: auto; border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #e5e7eb; background: #111827; }
+      a { color: #60a5fa; }
+      pre { border-color: #334155; background: #0f172a; }
+      th, td { border-color: #334155; }
+    }
+  `;
+
+  return `<!doctype html><html><head><meta charset="utf-8"/><style>${style}</style></head><body>${html}</body></html>`;
+}
+
 function initials(name: string, email: string): string {
   const src = name?.trim() || email || "?";
   const parts = src.split(/[\s._-]+/).filter(Boolean);
@@ -496,35 +534,11 @@ function ContactRow({ c }: { c: SheetContact }) {
                       <div className="rounded-xl border border-slate-200/80 bg-[#f6f7f9] p-1 shadow-inner shadow-slate-900/5 dark:border-slate-700/60 dark:bg-[#0a0f1a] dark:shadow-black/40">
                         <div className="rounded-[10px] bg-white px-6 py-5 shadow-sm ring-1 ring-slate-200/60 dark:bg-[#111827] dark:ring-slate-700/80 dark:shadow-lg dark:shadow-black/30">
                           {isLikelyHtml(c.generatedBody) ? (
-                            <div
-                              className="email-body-html text-[13.5px] leading-[1.7] text-slate-800 break-words
-                                dark:text-slate-100
-                                [&>*:first-child]:mt-0 [&>*:last-child]:mb-0
-                                [&_p]:my-2.5 [&_p]:text-slate-800 dark:[&_p]:text-slate-100
-                                [&_a]:text-blue-600 dark:[&_a]:text-blue-400 [&_a]:underline [&_a]:underline-offset-2
-                                [&_strong]:font-semibold [&_strong]:text-slate-900 dark:[&_strong]:text-white
-                                [&_b]:font-semibold [&_b]:text-slate-900 dark:[&_b]:text-white
-                                [&_em]:italic [&_i]:italic
-                                [&_u]:underline [&_u]:underline-offset-2
-                                [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-2
-                                [&_li]:my-1 [&_li]:text-slate-800 dark:[&_li]:text-slate-100
-                                [&_h1]:text-base [&_h1]:font-bold [&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-slate-900 dark:[&_h1]:text-white
-                                [&_h2]:text-sm [&_h2]:font-bold [&_h2]:mt-3 [&_h2]:mb-1.5 [&_h2]:text-slate-900 dark:[&_h2]:text-white
-                                [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:text-slate-900 dark:[&_h3]:text-white
-                                [&_h4]:text-[13px] [&_h4]:font-semibold [&_h4]:mt-2 [&_h4]:mb-1 [&_h4]:text-slate-900 dark:[&_h4]:text-white
-                                [&_blockquote]:border-l-2 [&_blockquote]:border-blue-500/50 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-slate-600 [&_blockquote]:my-3 dark:[&_blockquote]:text-slate-300 dark:[&_blockquote]:border-blue-400/50
-                                [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:text-[12px] [&_code]:font-mono [&_code]:text-slate-800 dark:[&_code]:bg-slate-800 dark:[&_code]:text-slate-100
-                                [&_pre]:bg-slate-100 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:text-[12px] [&_pre]:font-mono [&_pre]:overflow-x-auto [&_pre]:my-3 [&_pre]:border [&_pre]:border-slate-200 dark:[&_pre]:bg-slate-900 dark:[&_pre]:border-slate-700 dark:[&_pre]:text-slate-100
-                                [&_pre_code]:bg-transparent [&_pre_code]:p-0
-                                [&_hr]:my-4 [&_hr]:border-slate-200 dark:[&_hr]:border-slate-600
-                                [&_img]:max-w-full [&_img]:rounded-lg [&_img]:my-3 [&_img]:border [&_img]:border-slate-200 dark:[&_img]:border-slate-600
-                                [&_table]:border-collapse [&_table]:my-3 [&_table]:w-full
-                                [&_th]:border [&_th]:border-slate-200 [&_th]:px-2 [&_th]:py-1 [&_th]:bg-slate-50 [&_th]:text-left [&_th]:font-semibold [&_th]:text-slate-900 dark:[&_th]:border-slate-600 dark:[&_th]:bg-slate-800 dark:[&_th]:text-white
-                                [&_td]:border [&_td]:border-slate-200 [&_td]:px-2 [&_td]:py-1 [&_td]:text-slate-800 dark:[&_td]:border-slate-600 dark:[&_td]:text-slate-100
-                                [&_span]:text-slate-800 dark:[&_span]:text-slate-100 [&_div]:text-slate-800 dark:[&_div]:text-slate-100"
-                              dangerouslySetInnerHTML={{
-                                __html: sanitizeHtml(c.generatedBody),
-                              }}
+                            <iframe
+                              title="Email preview"
+                              sandbox=""
+                              className="h-[360px] w-full rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+                              srcDoc={emailPreviewDoc(sanitizeHtml(c.generatedBody))}
                             />
                           ) : (
                             <pre className="whitespace-pre-wrap break-words font-sans text-[13.5px] leading-[1.7] text-slate-800 dark:text-slate-100">
