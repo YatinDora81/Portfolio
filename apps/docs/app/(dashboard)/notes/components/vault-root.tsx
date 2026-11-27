@@ -1,8 +1,10 @@
 "use client";
 
-import { IconFileText, IconFolder } from "@tabler/icons-react";
+import { useState } from "react";
+import { IconBook2, IconFileText, IconFolder } from "@tabler/icons-react";
 import { rootRowsIn, rootStatsIn } from "@/lib/notes/vault-view";
 import { ExportMenu } from "./export-menu";
+import { HowToDialog } from "./how-to-dialog";
 import { ImportButton } from "./import-dialog";
 import { NewNoteButtons } from "./new-note-buttons";
 import { NoteLink, useVault } from "./vault-provider";
@@ -11,6 +13,7 @@ export function VaultRoot() {
   const ix = useVault();
   const rows = rootRowsIn(ix);
   const stats = rootStatsIn(ix);
+  const [howToOpen, setHowToOpen] = useState(false);
 
   return (
     <article>
@@ -30,6 +33,19 @@ export function VaultRoot() {
           <div className="nt-sl">solid</div>
         </div>
       </div>
+
+      <button type="button" className="nt-howto" onClick={() => setHowToOpen(true)}>
+        <span className="nt-howto-ic" aria-hidden>
+          <IconBook2 size={18} stroke={1.6} />
+        </span>
+        <span className="nt-howto-copy">
+          <span className="nt-howto-t">How to use</span>
+          <span className="nt-howto-d">
+            Full Claude-ready contract — every text type, HTML preview, quizzes, callouts, import JSON, filters. Open the guide or paste it to Claude.
+          </span>
+        </span>
+      </button>
+      <HowToDialog open={howToOpen} onClose={() => setHowToOpen(false)} />
 
       <div className="nt-acts">
         <NewNoteButtons parentId={null} />

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { saveAnswer } from "@/lib/actions/notes";
 import type { VaultAttachment } from "@/lib/notes/view-types";
 import { AttachmentEditor } from "./attachment-editor";
+import { HowToButton } from "./how-to-dialog";
 import { hrefFor } from "@/lib/notes/view-types";
 import { unsavedDraft, useNoteNav } from "./vault-provider";
 
@@ -119,8 +120,11 @@ export default function AnswerEditor({
           onChange={(e) => setDraftBody(e.target.value)}
         />
         <div className="nt-hint">
-          ⌘S saves · Esc discards · ``` fences render as code · <code>::: quiz</code> ·{" "}
+          ⌘S saves · Esc discards · tables · ``` fences ·{" "}
+          <code>```html preview name.html</code> runs live · <code>::: quiz</code> ·{" "}
           <code>::: details</code> · <code>::: note</code> / <code>tip</code> / <code>warn</code>
+          {" · "}
+          <HowToButton variant="ghost" className="nt-howto-inline" />
         </div>
       </div>
 

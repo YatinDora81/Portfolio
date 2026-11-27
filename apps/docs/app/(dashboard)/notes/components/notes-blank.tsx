@@ -1,3 +1,4 @@
+import { HowToButton } from "./how-to-dialog";
 import { ImportButton } from "./import-dialog";
 import { NewNoteButtons } from "./new-note-buttons";
 
@@ -11,8 +12,8 @@ export function NotesBlank({ vaultEmpty = false }: { vaultEmpty?: boolean }) {
       </p>
       <div className="nt-blank-row">
         <NewNoteButtons parentId={null} />
-
         <ImportButton parentId={null} canRestore={vaultEmpty} />
+        <HowToButton />
       </div>
     </div>
   );

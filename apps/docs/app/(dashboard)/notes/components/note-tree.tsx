@@ -33,6 +33,7 @@ import {
 import type { VaultItem } from "@/lib/notes/vault-view";
 import { hrefFor, NOTES_ROOT, notePathOf, type NoteKind } from "@/lib/notes/view-types";
 import { cn } from "@/lib/utils";
+import { HowToButton } from "./how-to-dialog";
 import { ImportButton } from "./import-dialog";
 import { useTreeDrawer } from "./tree-drawer";
 import { TreeMenu, type MenuTarget } from "./tree-menu";
@@ -778,8 +779,9 @@ export function NoteTree() {
         <button
           type="button"
           className="nt-iconbtn"
-          title="New question at the root"
-          aria-label="New question at the root"
+          data-tip="New question"
+          title="New question"
+          aria-label="New question"
           onClick={() => beginCreate(null, "QUESTION")}
         >
           <IconFilePlus size={15} />
@@ -787,17 +789,20 @@ export function NoteTree() {
         <button
           type="button"
           className="nt-iconbtn"
-          title="New folder at the root"
-          aria-label="New folder at the root"
+          data-tip="New folder"
+          title="New folder"
+          aria-label="New folder"
           onClick={() => beginCreate(null, "FOLDER")}
         >
           <IconFolderPlus size={15} />
         </button>
         <ImportButton parentId={null} canRestore={vaultEmpty} variant="icon" />
+        <HowToButton variant="icon" />
         <button
           type="button"
           className="nt-iconbtn"
-          title="Collapse every open folder"
+          data-tip="Collapse all"
+          title="Collapse all"
           aria-label="Collapse all folders"
           onClick={() => setExpanded(new Set())}
         >
@@ -806,7 +811,8 @@ export function NoteTree() {
         <button
           type="button"
           className="nt-iconbtn nt-tp-x"
-          title="Close the vault"
+          data-tip="Close"
+          title="Close"
           aria-label="Close the vault"
           onClick={drawer.hide}
         >
