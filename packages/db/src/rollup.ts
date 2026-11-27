@@ -3,6 +3,7 @@ import { eachUtcDay, toDateKey, utcDayEnd, utcDayStart, utcYesterday } from "@re
 import { logger } from "@repo/shared/logger";
 import { Prisma, prisma } from "./index";
 import { acquireLock } from "./lock";
+import { buildDailyStatValueSql } from "./sql-safety";
 
 const LOCK_TTL_MS = 120_000;
 const TOTAL_KEY = "—";
@@ -212,13 +213,7 @@ function writes(dayStart: Date, rows: StatRow[]): Prisma.PrismaPromise<number>[]
 
   const out: Prisma.PrismaPromise<number>[] = [];
   for (let i = 0; i < deduped.length; i += WRITE_CHUNK) {
-    const values = deduped.slice(i, i + WRITE_CHUNK).map(
-      (r) => Prisma.sql`(
-        ${date}::date, ${r.dimension}, ${r.key},
-        ${r.pageviews}, ${r.uniques}, ${r.sessions},
-        ${r.avgDurationMs}, ${r.medianMs}, ${r.reachedCount}, NOW()
-      )`,
-    );
+    const values = deduped.slice(i, i + WRITE_CHUNK).map((row) => buildDailyStatValueSql(date, row));
     out.push(
       prisma.$executeRaw`
         INSERT INTO "DailyStat" (
