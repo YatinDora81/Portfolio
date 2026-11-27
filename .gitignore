@@ -10,8 +10,11 @@ resume/
 
 # Local env files
 .env
-.env.local
-.env*.local
+.env.*
+!.env.example
+
+# Private working notes
+FIXES.md
 
 # Testing
 coverage
