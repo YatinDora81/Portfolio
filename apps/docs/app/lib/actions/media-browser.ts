@@ -27,6 +27,7 @@ import {
   parentPrefixOf,
   sanitizeFolder,
   sanitizeSegment,
+  withSuffix,
   type BucketEntryDto,
   type BucketFolderDto,
   type MediaAssetDto,
@@ -427,7 +428,9 @@ export async function signUploadInto(input: {
     rememberMarker(walked);
   }
 
-  const key = buildStorageKey(destination.slice(0, -1), filename, mimeType, randomToken(4));
+  let key = buildStorageKey(destination.slice(0, -1), filename, mimeType, randomToken(4));
+  const taken = await prisma.mediaAsset.findUnique({ where: { key }, select: { id: true } });
+  if (taken) key = withSuffix(key, randomToken(4));
   if (!isStorageKey(key)) return { ok: false, error: "That folder cannot hold an upload." };
 
   const signed = await createUploadUrl(key, mimeType, MAX_UPLOAD_BYTES, bytes);

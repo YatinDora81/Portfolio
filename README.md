@@ -225,7 +225,10 @@ row actions and a "run due" trigger for scheduled items.
 
 - **Direct uploads** via presigned PUT (`UPLOAD_URL_TTL_SECONDS = 300`), then `completeUpload`
   writes the `MediaAsset` row. Max 10 MB; images plus a document allowlist; alt text required
-- **Keys** are sanitised and depth-capped at 6; empty folders are held open by marker objects
+- **Everything in the bucket is publicly readable at its URL. Do not upload private files.**
+- **Keys** are sanitised and depth-capped at 6; a colliding key gets an 8-hex suffix so CDN
+  caches are never left serving a replaced object under the same URL; empty folders are held
+  open by marker objects
 - **Browser:** paged folder tree, card or table view, selection tray, inspector, context menu,
   and folder drops that preserve structure
 - **Move, rename, copy, bulk delete** on selections and whole prefixes — `planFolderDelete`

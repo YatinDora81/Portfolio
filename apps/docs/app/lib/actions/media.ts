@@ -15,6 +15,7 @@ import {
   folderOfKey,
   isAllowedImageType,
   isStorageKey,
+  withSuffix,
   type MediaAssetDto,
 } from "@repo/storage/media";
 import {
@@ -120,7 +121,9 @@ export async function signUpload(input: {
   }
 
   const { filename, mimeType, bytes, folder } = parsed.data;
-  const key = buildStorageKey(folder, filename, mimeType, randomToken(4));
+  let key = buildStorageKey(folder, filename, mimeType, randomToken(4));
+  const taken = await prisma.mediaAsset.findUnique({ where: { key }, select: { id: true } });
+  if (taken) key = withSuffix(key, randomToken(4));
   if (!isStorageKey(key)) return { ok: false, error: "That folder cannot hold an upload." };
 
   const signed = await createUploadUrl(key, mimeType, MAX_UPLOAD_BYTES, bytes);

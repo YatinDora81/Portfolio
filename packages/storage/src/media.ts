@@ -97,8 +97,17 @@ export function buildStorageKey(
   return `${sanitizeFolder(folder)}/${Date.now()}-${random}-${sanitizeFilename(filename)}.${extensionFor(mimeType)}`;
 }
 
+/** Insert `suffix` before the file extension (or append when there is no extension after the last `/`). */
+export function withSuffix(key: string, suffix: string): string {
+  const dot = key.lastIndexOf(".");
+  const slash = key.lastIndexOf("/");
+  if (dot <= slash) return `${key}-${suffix}`;
+  return `${key.slice(0, dot)}-${suffix}${key.slice(dot)}`;
+}
+
+// Name segment allows an optional collision suffix (`-` + 8 hex) beyond the 64-char slug.
 export const STORAGE_KEY_RE =
-  /^(?:[a-z0-9][a-z0-9-]{0,31}\/){1,6}\d{13}-[a-f0-9]{6,32}-[a-z0-9][a-z0-9-]{0,63}\.(?:jpg|png|webp|avif|gif|md|pdf|txt|json|csv)$/;
+  /^(?:[a-z0-9][a-z0-9-]{0,31}\/){1,6}\d{13}-[a-f0-9]{6,32}-[a-z0-9][a-z0-9-]{0,72}\.(?:jpg|png|webp|avif|gif|md|pdf|txt|json|csv)$/;
 
 export function isStorageKey(value: string): boolean {
   return value.length <= 512 && STORAGE_KEY_RE.test(value);
