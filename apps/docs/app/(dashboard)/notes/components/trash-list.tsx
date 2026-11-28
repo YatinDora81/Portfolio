@@ -54,7 +54,7 @@ export function TrashList({ rows }: { rows: TrashRow[] }) {
   if (!rows.length) {
     return (
       <>
-        <div className="nt-empty">
+        <div className="nt-empty" data-testid="notes-trash-view">
           Nothing in the trash. A note you delete waits here with everything that was inside it, and
           only leaves when you say so.
         </div>
@@ -65,9 +65,9 @@ export function TrashList({ rows }: { rows: TrashRow[] }) {
 
   return (
     <>
-      <div className="nt-list">
+      <div className="nt-list" data-testid="notes-trash-view">
         {rows.map((r) => (
-          <div key={r.id} className="nt-litem">
+          <div key={r.id} className="nt-litem" data-testid="notes-trash-row" data-node-title={r.title}>
             <span className="nt-lic" aria-hidden="true">
               {r.kind === "FOLDER" ? <IconFolder size={15} stroke={1.6} /> : <IconFileText size={15} stroke={1.6} />}
             </span>

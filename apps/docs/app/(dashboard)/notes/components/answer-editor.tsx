@@ -132,7 +132,13 @@ export default function AnswerEditor({
 
   return (
     <div ref={root}>
-      <p className="nt-hint" role="status" aria-live="polite">
+      <p
+        className="nt-hint"
+        role="status"
+        aria-live="polite"
+        data-testid="answer-save-status"
+        data-status={autosave.status}
+      >
         {LABEL[autosave.status]}
         {autosave.status === "error" && autosave.errorCode === "unauthorized"
           ? " You may be logged out. Log in again in another tab. Your text is kept here."
@@ -209,6 +215,7 @@ export default function AnswerEditor({
         <textarea
           id={`${id}-b`}
           className="nt-ta"
+          data-testid="answer-editor"
           value={autosave.text}
           spellCheck
           onChange={(e) => autosave.setText(e.target.value)}

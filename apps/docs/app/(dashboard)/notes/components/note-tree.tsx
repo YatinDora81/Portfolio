@@ -691,9 +691,14 @@ export function NoteTree() {
         aria-posinset={pos}
         aria-setsize={size}
         aria-selected={node.id === selectedId}
-        aria-expanded={folder && kids.length ? open : undefined}
+        aria-expanded={folder ? open : undefined}
         aria-label={ariaLabel(node)}
         tabIndex={node.id === rovingId ? 0 : -1}
+        data-testid="notes-row"
+        data-node-title={node.title}
+        data-node-path={node.path}
+        data-node-kind={node.kind}
+        data-pending={pendingIds.has(node.id) ? "true" : undefined}
         className={cn(
           "nt-item",
           node.id === selectedId && "sel",
@@ -733,7 +738,12 @@ export function NoteTree() {
               openMenu(node, e.clientX, e.clientY);
             }}
           >
-            <span className="nt-tw" data-tw aria-hidden="true">
+            <span
+              className="nt-tw"
+              data-tw
+              data-testid={folder ? "notes-row-toggle" : undefined}
+              aria-hidden="true"
+            >
               {folder && kids.length ? <Twisty size={11} /> : null}
             </span>
             <span className="nt-ic" aria-hidden="true">
@@ -746,6 +756,7 @@ export function NoteTree() {
             <button
               type="button"
               data-gr
+              data-testid="notes-row-menu"
               className="nt-gr"
               tabIndex={-1}
               aria-label={`Actions for ${node.title}`}
@@ -787,6 +798,7 @@ export function NoteTree() {
           type="button"
           className="nt-iconbtn"
           data-tip="New folder"
+          data-testid="notes-new-folder"
           title="New folder"
           aria-label="New folder"
           onClick={() => beginCreate(null, "FOLDER")}
@@ -894,7 +906,7 @@ export function NoteTree() {
         ) : null}
       </div>
 
-      <div className="nt-scroll">
+      <div className="nt-scroll" data-testid="notes-tree">
         {tree.length || creating ? (
           <div
             ref={treeRef}
@@ -920,6 +932,7 @@ export function NoteTree() {
           className="btn ghost"
           href={`${NOTES_ROOT}/trash`}
           prefetch={false}
+          data-testid="notes-open-trash"
           aria-current={pathname === `${NOTES_ROOT}/trash` ? "page" : undefined}
         >
           <IconTrash size={14} />
@@ -1014,6 +1027,7 @@ function InlineInput({
       <input
         ref={ref}
         className="nt-inline-in"
+        data-testid="notes-name-input"
         defaultValue={initial}
         placeholder={question ? "Question…" : "Folder name…"}
         aria-label={initial ? "Rename" : question ? "New question" : "New folder"}

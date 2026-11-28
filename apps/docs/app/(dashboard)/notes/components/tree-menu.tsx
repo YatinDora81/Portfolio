@@ -172,6 +172,17 @@ export function TreeMenu({
             key={row.key}
             data-mi
             data-sub={row.sub ? "true" : undefined}
+            data-testid={
+              row.key === "nq"
+                ? "notes-new-note"
+                : row.key === "rn"
+                  ? "notes-action-rename"
+                  : row.key === "mv"
+                    ? "notes-action-move"
+                    : row.key === "tr"
+                      ? "notes-action-trash"
+                      : undefined
+            }
             type="button"
             role="menuitem"
             tabIndex={-1}
