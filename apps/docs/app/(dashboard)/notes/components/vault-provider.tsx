@@ -1,30 +1,98 @@
 "use client";
 
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
-  type ComponentPropsWithoutRef, type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { setConfidence, type VoidResult } from "@/lib/actions/notes";
-import { indexVault, type VaultIndex, type VaultPayload } from "@/lib/notes/vault-view";
-import { notePathOf } from "@/lib/notes/view-types";
+import {
+  indexVault,
+  type OpenNoteContent,
+  type VaultAnswer,
+  type VaultAttachment,
+  type VaultIndex,
+  type VaultPayload,
+  type VaultRow,
+} from "@/lib/notes/vault-view";
+import { useNotesTree } from "../tree-provider";
 
 const VaultCtx = createContext<VaultIndex | null>(null);
 
 export type Rate = (nodeId: string, value: number) => Promise<VoidResult>;
 const RateCtx = createContext<Rate | null>(null);
 
+const ReloadCtx = createContext<(() => void) | null>(null);
+
 const NO_RATINGS: ReadonlyMap<string, number> = new Map();
+const NO_ATTACHMENTS: VaultAttachment[] = [];
+const EMPTY_ANSWER: VaultAnswer = {
+  body: "",
+  tags: [],
+  revision: 0,
+  confidence: 0,
+  lastRevisedAt: null,
+};
 
-export function VaultProvider({ payload, children }: { payload: VaultPayload; children: ReactNode }) {
-  const [ratings, setRatings] = useState<ReadonlyMap<string, number>>(NO_RATINGS);
-  const seen = useRef(payload);
-  if (seen.current !== payload) {
-    seen.current = payload;
-    if (ratings.size) setRatings(NO_RATINGS);
+function contentMaps(payload: VaultPayload) {
+  const answers = new Map<string, VaultAnswer>();
+  const attachments = new Map<string, VaultAttachment[]>();
+  for (const row of payload.rows) {
+    if (row.answer) answers.set(row.id, row.answer);
+    if (row.attachments.length) attachments.set(row.id, row.attachments);
   }
+  return { answers, attachments };
+}
 
-  const index = useMemo(() => indexVault(payload, ratings), [payload, ratings]);
+export function VaultProvider({
+  payload,
+  onReloadVault,
+  children,
+}: {
+  payload: VaultPayload;
+  onReloadVault?: () => void;
+  children: ReactNode;
+}) {
+  const { nodes } = useNotesTree();
+  const [ratings, setRatings] = useState<ReadonlyMap<string, number>>(NO_RATINGS);
+  const [trashCount, setTrashCount] = useState(payload.trashCount);
+  const [maps, setMaps] = useState(() => contentMaps(payload));
+
+  useEffect(() => {
+    setMaps(contentMaps(payload));
+    setTrashCount(payload.trashCount);
+    setRatings(NO_RATINGS);
+  }, [payload]);
+
+  const mergedPayload = useMemo((): VaultPayload => {
+    const rows: VaultRow[] = nodes.map((n) => ({
+      id: n.id,
+      parentId: n.parentId,
+      kind: n.kind,
+      title: n.title,
+      slug: n.slug,
+      path: n.path,
+      depth: n.depth,
+      sortOrder: n.sortOrder,
+      answer:
+        n.kind === "QUESTION" ? (maps.answers.get(n.id) ?? EMPTY_ANSWER) : null,
+      attachments: maps.attachments.get(n.id) ?? NO_ATTACHMENTS,
+    }));
+    return {
+      rows,
+      trashCount,
+      vaultEmpty: rows.length === 0 && trashCount === 0,
+    };
+  }, [nodes, trashCount, maps]);
+
+  const index = useMemo(() => indexVault(mergedPayload, ratings), [mergedPayload, ratings]);
 
   const rate = useCallback<Rate>(async (nodeId, value) => {
     setRatings((m) => new Map(m).set(nodeId, value));
@@ -39,9 +107,15 @@ export function VaultProvider({ payload, children }: { payload: VaultPayload; ch
     return r;
   }, []);
 
+  const reload = useCallback(() => {
+    onReloadVault?.();
+  }, [onReloadVault]);
+
   return (
     <VaultCtx.Provider value={index}>
-      <RateCtx.Provider value={rate}>{children}</RateCtx.Provider>
+      <RateCtx.Provider value={rate}>
+        <ReloadCtx.Provider value={reload}>{children}</ReloadCtx.Provider>
+      </RateCtx.Provider>
     </VaultCtx.Provider>
   );
 }
@@ -58,6 +132,20 @@ export function useRate(): Rate {
   return r;
 }
 
+export function useReloadVault(): () => void {
+  return useContext(ReloadCtx) ?? (() => undefined);
+}
+
+/** Merge server-loaded open-note body/attachments into a vault row for the pane. */
+export function withOpenContent(row: VaultRow, open: OpenNoteContent | null): VaultRow {
+  if (!open || open.nodeId !== row.id) return row;
+  return {
+    ...row,
+    answer: open.answer,
+    attachments: open.attachments,
+  };
+}
+
 export interface NavOptions {
   replace?: boolean;
   afterWrite?: boolean;
@@ -65,31 +153,21 @@ export interface NavOptions {
 
 export function useNoteNav() {
   const router = useRouter();
-  const pathname = usePathname();
 
   return useCallback(
     (href: string, opts: NavOptions = {}) => {
-      // compare the whole address, not pathname
       if (href === window.location.pathname + window.location.search) return;
       if (unsavedDraft.current && !opts.afterWrite) {
         if (!window.confirm("Discard the changes you haven't saved?")) return;
         unsavedDraft.current = false;
       }
-      const shallow =
-        !opts.afterWrite && notePathOf(pathname) !== null && notePathOf(bare(href)) !== null;
-      if (!shallow) {
-        if (opts.replace) router.replace(href);
-        else router.push(href);
-        return;
-      }
-      if (opts.replace) window.history.replaceState(null, "", href);
-      else window.history.pushState(null, "", href);
+      // Always hit the server for note routes so open-note bodies load (P8-1).
+      if (opts.replace) router.replace(href);
+      else router.push(href);
     },
-    [pathname, router]
+    [router],
   );
 }
-
-const bare = (href: string) => href.split(/[?#]/)[0]!;
 
 export const unsavedDraft = { current: false };
 
@@ -135,7 +213,6 @@ export function NoteLink({
       href={href}
       onClick={(e) => {
         rest.onClick?.(e);
-        // modifier clicks belong to the browser
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
           return;
         }

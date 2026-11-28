@@ -10,6 +10,14 @@ const CEILING_SECONDS = 300;
 
 const NO_ATTACHMENTS: VaultAttachment[] = [];
 
+const EMPTY_ANSWER: VaultAnswer = {
+  body: "",
+  tags: [],
+  revision: 0,
+  confidence: 0,
+  lastRevisedAt: null,
+};
+
 const NODE_SELECT = {
   id: true,
   parentId: true,
@@ -28,9 +36,10 @@ async function readVault(): Promise<VaultPayload> {
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       select: NODE_SELECT,
     }),
+    // metadata only — bodies load per open note (see open-note.ts)
     prisma.noteAnswer.findMany({
       where: { node: { deletedAt: null } },
-      select: { nodeId: true, body: true, tags: true, confidence: true, lastRevisedAt: true },
+      select: { nodeId: true, tags: true, revision: true, confidence: true, lastRevisedAt: true },
     }),
     prisma.noteAttachment.findMany({
       where: { node: { deletedAt: null } },
@@ -60,13 +69,13 @@ async function readVault(): Promise<VaultPayload> {
     }),
   ]);
 
-  // iso string, not Date: a Date would not survive the cache
   const byNode = new Map<string, VaultAnswer>(
     answers.map((a) => [
       a.nodeId,
       {
-        body: a.body,
+        body: "",
         tags: a.tags,
+        revision: a.revision,
         confidence: a.confidence,
         lastRevisedAt: a.lastRevisedAt?.toISOString() ?? null,
       },
@@ -96,7 +105,7 @@ async function readVault(): Promise<VaultPayload> {
   const payload: VaultPayload = {
     rows: nodes.map((n): VaultRow => ({
       ...n,
-      answer: byNode.get(n.id) ?? null,
+      answer: n.kind === "QUESTION" ? (byNode.get(n.id) ?? EMPTY_ANSWER) : null,
       attachments: attachedTo.get(n.id) ?? NO_ATTACHMENTS,
     })),
     trashCount: roots.filter(isOutermostTrashRoot).length,

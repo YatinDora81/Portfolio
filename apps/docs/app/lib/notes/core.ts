@@ -1,5 +1,13 @@
 import { Prisma } from "db";
-import { slugify, uniqueSlug, moveError, normaliseTags, tombstone, untomb } from "./paths";
+import {
+  slugify,
+  uniqueSlug,
+  moveError,
+  normaliseTags,
+  tombstone,
+  untomb,
+  RESERVED_ROOT_SLUGS,
+} from "./paths";
 import {
   levelOrder,
   planGraft,
@@ -14,7 +22,7 @@ export type Tx = Prisma.TransactionClient;
 
 export class NoteError extends Error {}
 
-export const RESERVED_ROOT_SLUGS = ["search", "revise", "trash", "export"];
+export { RESERVED_ROOT_SLUGS } from "./paths";
 
 const SHAPE = {
   id: true,
@@ -87,24 +95,13 @@ export async function rebuildSubtrees(tx: Tx, rootIds: string[]): Promise<void> 
 }
 
 export async function subtreeIds(tx: Tx, rootId: string): Promise<string[]> {
-  const all = await tx.noteNode.findMany({ select: { id: true, parentId: true } });
-  const childrenOf = new Map<string, string[]>();
-  for (const n of all) {
-    if (!n.parentId || n.parentId === n.id) continue;
-    const list = childrenOf.get(n.parentId);
-    if (list) list.push(n.id);
-    else childrenOf.set(n.parentId, [n.id]);
-  }
-  const seen = new Set([rootId]);
-  const out = [rootId];
-  for (let i = 0; i < out.length; i++) {
-    for (const id of childrenOf.get(out[i]!) ?? []) {
-      if (seen.has(id)) continue;
-      seen.add(id);
-      out.push(id);
-    }
-  }
-  return out;
+  const root = await tx.noteNode.findUnique({ where: { id: rootId }, select: { path: true } });
+  if (!root) return [];
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "NoteNode"
+     WHERE path = ${root.path}
+        OR left(path, length(${root.path}) + 1) = ${root.path} || '/'`;
+  return rows.map((r) => r.id);
 }
 
 export async function restorableIds(tx: Tx, rootId: string): Promise<string[]> {
@@ -167,47 +164,174 @@ const clean = (title: string) => {
   return t;
 };
 
-// path is not null and unique; rebuildSubtree fills the real value
+// path is not null and unique; rebuildSubtree fills the real value for import/duplicate
 const placeholder = () => `~new/${crypto.randomUUID()}`;
 
+export type CreatedNode = {
+  id: string;
+  parentId: string | null;
+  kind: "FOLDER" | "QUESTION";
+  title: string;
+  slug: string;
+  path: string;
+  depth: number;
+  sortOrder: number;
+};
+
+const TREE_ROW = {
+  id: true,
+  parentId: true,
+  kind: true,
+  title: true,
+  slug: true,
+  path: true,
+  depth: true,
+  sortOrder: true,
+} as const;
+
+/**
+ * One INSERT…RETURNING (+ NoteAnswer for questions). Caller supplies the final slug.
+ * Fails with NoteError when the parent is missing/invalid or the live path is taken.
+ */
+export async function insertNode(
+  tx: Tx,
+  input: {
+    id: string;
+    parentId: string | null;
+    kind: "FOLDER" | "QUESTION";
+    title: string;
+    slug: string;
+  },
+): Promise<CreatedNode> {
+  const { id, parentId, kind, title, slug } = input;
+  if (!slug) throw new NoteError("The name must contain letters or numbers");
+
+  const rows = await tx.$queryRaw<CreatedNode[]>`
+    WITH parent AS (
+      SELECT id, path, depth
+      FROM "NoteNode"
+      WHERE id = ${parentId}
+        AND kind = 'FOLDER'::"NoteKind"
+        AND "deletedAt" IS NULL
+    ),
+    target AS (
+      SELECT
+        (SELECT id FROM parent) AS parent_id,
+        COALESCE((SELECT path FROM parent), '') || '/' || ${slug} AS path,
+        COALESCE((SELECT depth FROM parent), -1) + 1 AS depth
+      WHERE ${parentId}::text IS NULL OR EXISTS (SELECT 1 FROM parent)
+    )
+    INSERT INTO "NoteNode"
+      (id, "parentId", kind, title, slug, path, depth, "sortOrder", "createdAt", "updatedAt")
+    SELECT
+      ${id},
+      t.parent_id,
+      ${kind}::"NoteKind",
+      ${title},
+      ${slug},
+      t.path,
+      t.depth,
+      COALESCE((
+        SELECT MAX(s."sortOrder")
+        FROM "NoteNode" s
+        WHERE s."parentId" IS NOT DISTINCT FROM t.parent_id
+          AND s."deletedAt" IS NULL
+      ), -1) + 1,
+      NOW(),
+      NOW()
+    FROM target t
+    WHERE NOT EXISTS (
+      SELECT 1 FROM "NoteNode" d
+      WHERE d.path = t.path AND d."deletedAt" IS NULL
+    )
+    ON CONFLICT DO NOTHING
+    RETURNING id, "parentId", kind, title, slug, path, depth, "sortOrder"
+  `;
+
+  const node = rows[0];
+  if (!node) {
+    if (parentId) {
+      const p = await tx.noteNode.findUnique({
+        where: { id: parentId },
+        select: { kind: true, deletedAt: true },
+      });
+      if (!p) throw new NoteError("That folder no longer exists");
+      if (p.kind !== "FOLDER") throw new NoteError("Only folders can hold children");
+      if (p.deletedAt) throw new NoteError("That folder is in the trash");
+    }
+    throw new NoteError("That name is already used here, or the folder no longer exists");
+  }
+
+  if (kind === "QUESTION") {
+    await tx.noteAnswer.create({ data: { nodeId: node.id } });
+  }
+
+  return node;
+}
+
+/** Optimistic create: client picked id + unique title/slug. Exact slug, no auto-rename. */
+export async function createExactIn(
+  tx: Tx,
+  input: {
+    id: string;
+    parentId: string | null;
+    kind: "FOLDER" | "QUESTION";
+    title: string;
+  },
+): Promise<CreatedNode> {
+  const title = clean(input.title);
+  const slug = slugify(title);
+  if (!slug) throw new NoteError("The name must contain letters or numbers");
+  if (input.parentId === null && RESERVED_ROOT_SLUGS.includes(slug)) {
+    throw new NoteError("That name is reserved");
+  }
+  return insertNode(tx, { ...input, title, slug });
+}
+
+/**
+ * Create with uniqueSlug disambiguation (tests, restore paths). Still one INSERT for the row.
+ * When `id` is omitted a uuid is generated.
+ */
 export async function createIn(
   tx: Tx,
   parentId: string | null,
   kind: "FOLDER" | "QUESTION",
   title: string,
-): Promise<{ id: string; path: string }> {
+  id: string = crypto.randomUUID(),
+): Promise<CreatedNode> {
   const t = clean(title);
-  if (parentId) {
-    const p = await tx.noteNode.findUnique({ where: { id: parentId }, select: { kind: true, deletedAt: true } });
-    if (!p) throw new NoteError("That folder no longer exists");
-    if (p.kind !== "FOLDER") throw new NoteError("Only folders can hold children");
-    if (p.deletedAt) throw new NoteError("That folder is in the trash");
-  }
   const slug = uniqueSlug(slugify(t), await liveSiblingSlugs(tx, parentId));
-  const sortOrder = await tx.noteNode.count({ where: { parentId, deletedAt: null } });
-  const n = await tx.noteNode.create({
-    data: { parentId, kind, title: t, slug, path: placeholder(), sortOrder },
-    select: { id: true },
-  });
-  if (kind === "QUESTION") await tx.noteAnswer.create({ data: { nodeId: n.id } });
-  await rebuildSubtree(tx, n.id);
-  return tx.noteNode.findUniqueOrThrow({ where: { id: n.id }, select: { id: true, path: true } });
+  return insertNode(tx, { id, parentId, kind, title: t, slug });
 }
 
-export async function renameIn(tx: Tx, id: string, title: string): Promise<void> {
+export async function renameIn(tx: Tx, id: string, title: string): Promise<CreatedNode> {
   const t = clean(title);
-  const n = await tx.noteNode.findUniqueOrThrow({ where: { id }, select: { parentId: true, title: true } });
-  if (n.title === t) return;
-  const slug = uniqueSlug(slugify(t), await liveSiblingSlugs(tx, n.parentId, id));
+  const current = await tx.noteNode.findFirst({
+    where: { id, deletedAt: null },
+    select: TREE_ROW,
+  });
+  if (!current) throw new NoteError("This item no longer exists");
+  if (current.title === t) return current;
+
+  // uniqueSlug, then rebuildSubtree — tombstoned children keep parentId links but not live path prefixes
+  const slug = uniqueSlug(slugify(t), await liveSiblingSlugs(tx, current.parentId, id));
   await tx.noteNode.update({ where: { id }, data: { title: t, slug } });
   await rebuildSubtree(tx, id);
+  return tx.noteNode.findUniqueOrThrow({ where: { id }, select: TREE_ROW });
 }
 
-export async function moveIn(tx: Tx, id: string, newParentId: string | null, index?: number): Promise<void> {
+export async function moveIn(
+  tx: Tx,
+  id: string,
+  newParentId: string | null,
+  index?: number,
+): Promise<CreatedNode> {
   const node = await tx.noteNode.findUniqueOrThrow({
     where: { id },
-    select: { id: true, path: true, parentId: true, title: true },
+    select: TREE_ROW,
   });
+  if (node.parentId === newParentId && index === undefined) return node;
+
   const target = newParentId
     ? await tx.noteNode.findUnique({
         where: { id: newParentId },
@@ -236,28 +360,54 @@ export async function moveIn(tx: Tx, id: string, newParentId: string | null, ind
   without.splice(at, 0, id);
   await reorderIn(tx, newParentId, without);
   if (node.parentId !== newParentId) await reindex(tx, node.parentId);
+
+  return tx.noteNode.findUniqueOrThrow({ where: { id }, select: TREE_ROW });
 }
 
 export async function reorderIn(tx: Tx, parentId: string | null, orderedIds: string[]): Promise<void> {
-  // the payload is untrusted, so only real children are renumbered
-  const own = (await tx.noteNode.findMany({ where: { parentId, deletedAt: null }, select: { id: true } })).map(
-    (r) => r.id,
-  );
+  const own = (
+    await tx.noteNode.findMany({ where: { parentId, deletedAt: null }, select: { id: true } })
+  ).map((r) => r.id);
   const mine = new Set(own);
   const ordered = orderedIds.filter((id) => mine.has(id));
   const seen = new Set(ordered);
   const rest = own.filter((id) => !seen.has(id));
-  for (const [i, id] of [...ordered, ...rest].entries()) {
-    await tx.noteNode.update({ where: { id }, data: { sortOrder: i } });
+  const final = [...ordered, ...rest];
+  if (!final.length) return;
+
+  const updated = await tx.$executeRaw`
+    UPDATE "NoteNode" AS n
+       SET "sortOrder" = (v.ord - 1)::int, "updatedAt" = NOW()
+      FROM unnest(${final}::text[]) WITH ORDINALITY AS v(id, ord)
+     WHERE n.id = v.id
+       AND n."parentId" IS NOT DISTINCT FROM ${parentId}
+       AND n."deletedAt" IS NULL`;
+
+  if (Number(updated) !== final.length) {
+    throw new NoteError("The list changed. Reload and try again.");
   }
 }
 
 export async function trashIn(tx: Tx, id: string): Promise<void> {
-  const n = await tx.noteNode.findUniqueOrThrow({ where: { id }, select: { parentId: true, deletedAt: true } });
+  const n = await tx.noteNode.findUniqueOrThrow({
+    where: { id },
+    select: { parentId: true, deletedAt: true, path: true },
+  });
   if (n.deletedAt) return;
-  const ids = await subtreeIds(tx, id);
-  await tx.noteNode.updateMany({ where: { id: { in: ids } }, data: { deletedAt: new Date() } });
+
+  // live path-prefix covers undeleted descendants; already-trashed nested roots keep deletedAt
+  await tx.$executeRaw`
+    WITH root AS (
+      SELECT path FROM "NoteNode" WHERE id = ${id} AND "deletedAt" IS NULL
+    )
+    UPDATE "NoteNode" AS n
+       SET "deletedAt" = NOW(), "updatedAt" = NOW()
+      FROM root
+     WHERE n."deletedAt" IS NULL
+       AND (n.path = root.path OR left(n.path, length(root.path) + 1) = root.path || '/')`;
+
   await tx.noteNode.update({ where: { id }, data: { trashRoot: true } });
+  // rebuildSubtree absorbs nested tombstones onto this root's ~trash/{id}/… paths
   await rebuildSubtree(tx, id);
   await reindex(tx, n.parentId);
 }

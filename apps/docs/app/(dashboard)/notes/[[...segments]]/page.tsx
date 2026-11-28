@@ -1,16 +1,27 @@
 import type { Metadata } from "next";
 import { requirePageAdmin } from "@/lib/guard";
-import { loadVault } from "@/lib/notes/vault";
-import { indexVault } from "@/lib/notes/vault-view";
+import { loadNoteTitle, loadOpenNote } from "@/lib/notes/open-note";
 import { NOTES_ROOT, notePathOf } from "@/lib/notes/view-types";
 import { NotePane } from "../components/note-pane";
+import { OpenNoteProvider } from "../components/open-note-provider";
 
-export default async function NotePage() {
+export default async function NotePage({
+  params,
+}: {
+  params: Promise<{ segments?: string[] }>;
+}) {
   await requirePageAdmin();
-  return <NotePane />;
+  const { segments } = await params;
+  const path = notePathOf([NOTES_ROOT, ...(segments ?? [])].join("/"));
+  const open = path ? await loadOpenNote(path) : null;
+
+  return (
+    <OpenNoteProvider value={open}>
+      <NotePane />
+    </OpenNoteProvider>
+  );
 }
 
-// streamed route metadata overwrites the title NotePane sets
 export async function generateMetadata({
   params,
 }: {
@@ -19,6 +30,7 @@ export async function generateMetadata({
   const { segments } = await params;
   const path = notePathOf([NOTES_ROOT, ...(segments ?? [])].join("/"));
   if (!path) return { title: "Notes" };
-  const ix = indexVault(await loadVault());
-  return { title: `${ix.byPath.get(path)?.title ?? "Not in the vault"} · Notes` };
+  if (path === "") return { title: "Notes" };
+  const title = await loadNoteTitle(path);
+  return { title: `${title ?? "Not in the vault"} · Notes` };
 }

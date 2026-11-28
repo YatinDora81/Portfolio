@@ -10,6 +10,7 @@ export interface Crumb {
 export interface AnswerData {
   body: string;
   tags: string[];
+  revision: number;
   confidence: number;
   lastRevisedAt: string | null;
 }

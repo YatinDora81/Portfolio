@@ -1,5 +1,7 @@
 export type NoteKind = "FOLDER" | "QUESTION";
 
+export const RESERVED_ROOT_SLUGS: readonly string[] = ["search", "revise", "trash", "export"];
+
 export interface TreeRow {
   id: string;
   parentId: string | null;

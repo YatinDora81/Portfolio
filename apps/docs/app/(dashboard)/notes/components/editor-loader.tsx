@@ -15,7 +15,11 @@ interface EditorLoaderProps extends AnswerEditorProps {
 }
 
 function Gate({ children, ...props }: EditorLoaderProps) {
-  return useSearchParams().get("edit") === "1" ? <AnswerEditor {...props} /> : <>{children}</>;
+  return useSearchParams().get("edit") === "1" ? (
+    <AnswerEditor key={props.nodeId} {...props} />
+  ) : (
+    <>{children}</>
+  );
 }
 
 export function EditorLoader({ children, ...props }: EditorLoaderProps) {

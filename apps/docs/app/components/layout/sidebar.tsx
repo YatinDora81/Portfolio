@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconCat, IconExternalLink, IconLogout } from "@tabler/icons-react";
 import { NAV_GROUPS, navMark, type NavLink as NavLinkType } from "@/lib/nav";
-import { logout } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
+import { LogoutButton } from "./logout-button";
 
 import { publicSiteUrl } from "@/lib/public-site";
 const SITE = publicSiteUrl();
@@ -111,11 +111,11 @@ export function Sidebar({ user, unread, railed, open, onNavigate }: {
             <div className="me-name" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{user.email.split("@")[0]}</div>
             <div className="me-role">{roleLabel}</div>
           </div>
-          <form action={logout} style={{ marginLeft: "auto", display: "flex" }}>
-            <button className="me-out" type="submit" aria-label="Log out" title="Log out">
+          <div style={{ marginLeft: "auto", display: "flex" }}>
+            <LogoutButton className="me-out">
               <IconLogout size={15} />
-            </button>
-          </form>
+            </LogoutButton>
+          </div>
         </div>
       </div>
      </div>

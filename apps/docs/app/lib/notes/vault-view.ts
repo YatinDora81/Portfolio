@@ -12,6 +12,7 @@ import {
 export interface VaultAnswer {
   body: string;
   tags: string[];
+  revision: number;
   confidence: number;
   lastRevisedAt: string | null;
 }
@@ -27,6 +28,14 @@ export interface VaultPayload {
   rows: VaultRow[];
   trashCount: number;
   vaultEmpty: boolean;
+}
+
+/** Full body + attachments for the question currently open in the pane. */
+export interface OpenNoteContent {
+  nodeId: string;
+  path: string;
+  answer: VaultAnswer;
+  attachments: VaultAttachment[];
 }
 
 export interface VaultItem extends VaultRow {
@@ -214,6 +223,7 @@ export function questionViewIn(ix: VaultIndex, row: VaultRow): QuestionView {
     answer: {
       body: row.answer?.body ?? "",
       tags: row.answer?.tags ?? [],
+      revision: row.answer?.revision ?? 0,
       confidence: row.answer?.confidence ?? 0,
       lastRevisedAt: row.answer?.lastRevisedAt ?? null,
     },

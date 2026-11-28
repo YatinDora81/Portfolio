@@ -24,7 +24,7 @@ import {
 import { buildTree, type TreeNode } from "@/lib/notes/paths";
 import { CONF_LABELS } from "@/lib/notes/query";
 import { hrefFor } from "@/lib/notes/view-types";
-import { useNoteNav, useVault } from "./vault-provider";
+import { useNoteNav, useReloadVault, useVault } from "./vault-provider";
 
 const PREVIEW_ROWS = 150;
 
@@ -267,6 +267,7 @@ export function ImportButton({
   variant?: "btn" | "pri" | "icon";
 }) {
   const go = useNoteNav();
+  const reloadVault = useReloadVault();
   const { rows } = useVault();
   const [open, setOpen] = useState(false);
   const [howToOpen, setHowToOpen] = useState(false);
@@ -337,6 +338,7 @@ export function ImportButton({
       }
       setText("");
       setOpen(false);
+      reloadVault();
       go(hrefFor(r.path), { afterWrite: true });
     });
 

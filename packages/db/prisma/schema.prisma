@@ -616,6 +616,8 @@ model NoteAnswer {
   body String   @default("")
   tags String[] @default([])
 
+  revision Int @default(0)
+
   confidence    Int       @default(0)
   lastRevisedAt DateTime?
 

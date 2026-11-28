@@ -4,30 +4,37 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  folderViewIn, nextQuestionIn, parentTitleIn, questionViewIn, siblingsIn, type VaultRow,
+  folderViewIn,
+  nextQuestionIn,
+  parentTitleIn,
+  questionViewIn,
+  siblingsIn,
+  type VaultRow,
 } from "@/lib/notes/vault-view";
 import { hrefFor, isReservedNotePath, NOTES_ROOT, notePathOf } from "@/lib/notes/view-types";
 import { AnswerView } from "./answer-view";
 import { FolderOverview } from "./folder-overview";
 import { NotesBlank } from "./notes-blank";
+import { useOpenNote } from "./open-note-provider";
 import { VaultRoot } from "./vault-root";
-import { NoteLink, useNoteNav, useVault } from "./vault-provider";
+import { NoteLink, useNoteNav, useVault, withOpenContent } from "./vault-provider";
 
 export function NotePane() {
   const ix = useVault();
   const go = useNoteNav();
   const pathname = usePathname();
+  const open = useOpenNote();
   const notePath = notePathOf(pathname);
 
-  const open = useRef<{ id: string; path: string } | null>(null);
+  const openRef = useRef<{ id: string; path: string } | null>(null);
   const here = notePath ? ix.byPath.get(notePath) : undefined;
-  const was = open.current;
+  const was = openRef.current;
   const moved =
     notePath && !here && was && !ix.byPath.has(was.path) ? ix.byId.get(was.id) : undefined;
   const row = here ?? moved;
 
   useEffect(() => {
-    open.current = row ? { id: row.id, path: row.path } : null;
+    openRef.current = row ? { id: row.id, path: row.path } : null;
   }, [row]);
 
   useEffect(() => {
@@ -46,9 +53,8 @@ export function NotePane() {
     return ix.rows.length === 0 ? <NotesBlank vaultEmpty={ix.vaultEmpty} /> : <VaultRoot />;
   }
   if (notePath === null || !row) return <Gone />;
-  // keyed so control state does not carry over between notes
   if (row.kind === "FOLDER") return <FolderOverview key={row.id} node={folderViewIn(ix, row)} />;
-  return <Question key={row.id} ix={ix} row={row} />;
+  return <Question key={row.id} ix={ix} row={withOpenContent(row, open)} />;
 }
 
 function Question({ ix, row }: { ix: ReturnType<typeof useVault>; row: VaultRow }) {

@@ -9,7 +9,8 @@ import {
   IconRefresh, IconCheck,
   IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand,
 } from "@tabler/icons-react";
-import { logout, changePassword } from "@/lib/actions/auth";
+import { changePassword } from "@/lib/actions/auth";
+import { LogoutButton } from "./logout-button";
 import { publishSite } from "@/lib/actions/publish";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -113,11 +114,9 @@ export function TopBar({ user, onBurger, onPalette, railed, onRail, toast }: {
             {busy ? "Publishing…" : "Publish"}
           </button>
 
-          <form action={logout} style={{ display: "flex" }}>
-            <button className="ibtn warn" type="submit" title="Log out" aria-label="Log out">
-              <IconLogout size={15} />
-            </button>
-          </form>
+          <LogoutButton className="ibtn warn">
+            <IconLogout size={15} />
+          </LogoutButton>
         </div>
       </header>
 

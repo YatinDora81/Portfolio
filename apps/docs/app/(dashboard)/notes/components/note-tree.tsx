@@ -18,13 +18,12 @@ import {
   IconFolderPlus,
   IconFoldUp,
   IconHelpCircle,
+  IconRefresh,
   IconSearch,
   IconTrash,
   IconX,
 } from "@tabler/icons-react";
-import {
-  createNode, duplicateNode, moveNode, nudgeNode, renameNode, restoreNode, trashNode,
-} from "@/lib/actions/notes";
+import { duplicateNode } from "@/lib/actions/notes";
 import { ancestorPaths, moveError } from "@/lib/notes/paths";
 import {
   highlightParts, isEmptyQuery, matchFolder, matchQuestion, parseQuery, terms,
@@ -33,11 +32,13 @@ import {
 import type { VaultItem } from "@/lib/notes/vault-view";
 import { hrefFor, NOTES_ROOT, notePathOf, type NoteKind } from "@/lib/notes/view-types";
 import { cn } from "@/lib/utils";
+import { useNoteActions } from "../use-note-actions";
+import { useNotesTree } from "../tree-provider";
 import { HowToButton } from "./how-to-dialog";
 import { ImportButton } from "./import-dialog";
 import { useTreeDrawer } from "./tree-drawer";
 import { TreeMenu, type MenuTarget } from "./tree-menu";
-import { unsavedDraft, useNoteNav, useVault } from "./vault-provider";
+import { unsavedDraft, useNoteNav, useReloadVault, useVault } from "./vault-provider";
 
 interface Flat {
   node: VaultItem;
@@ -86,6 +87,13 @@ const countBelow = (n: VaultItem): number =>
 
 export function NoteTree() {
   const { tree, trashCount, vaultEmpty, byPath } = useVault();
+  const { nodes: treeNodes, error: treeError, clearError } = useNotesTree();
+  const actions = useNoteActions();
+  const pendingIds = useMemo(
+    () => new Set(treeNodes.filter((n) => n.pending).map((n) => n.id)),
+    [treeNodes],
+  );
+  const reloadVault = useReloadVault();
   const router = useRouter();
   const pathname = usePathname();
   const go = useNoteNav();
@@ -247,6 +255,13 @@ export function NoteTree() {
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
+  useEffect(() => {
+    if (!treeError) return;
+    showToast(treeError, "bad");
+    setNotice(treeError);
+    clearError();
+  }, [treeError, clearError, showToast]);
+
   const run = useCallback(
     <R extends Res>(fn: () => Promise<R>, after?: (res: Extract<R, { ok: true }>) => void) => {
       startTransition(async () => {
@@ -358,14 +373,10 @@ export function NoteTree() {
       return;
     }
     const { destId, dest, index, node } = info;
-    run(
-      () => moveNode(id, destId, index),
-      () => {
-        if (destId) setExpanded((p) => new Set(p).add(destId));
-        setNotice(`“${node.title}” moved to ${dest ? dest.title : "the vault root"}.`);
-        focusRow(id);
-      }
-    );
+    actions.move(id, destId, index);
+    if (destId) setExpanded((p) => new Set(p).add(destId));
+    setNotice(`“${node.title}” moved to ${dest ? dest.title : "the vault root"}.`);
+    focusRow(id);
   };
 
   const beginCreate = (parentId: string | null, kind: NoteKind) => {
@@ -381,14 +392,10 @@ export function NoteTree() {
     const c = creating;
     setCreating(null);
     if (!c || !title) return;
-    run(
-      () => createNode(c.parentId, c.kind, title),
-      (res) => {
-        setNotice(`${c.kind === "FOLDER" ? "Folder" : "Question"} “${title}” created.`);
-        go(hrefFor(res.path), { afterWrite: true });
-        focusRow(res.id);
-      }
-    );
+    const node = actions.create({ parentId: c.parentId, kind: c.kind, title });
+    setNotice(`${c.kind === "FOLDER" ? "Folder" : "Question"} “${node.title}” created.`);
+    go(hrefFor(node.path));
+    focusRow(node.id);
   };
 
   const commitRename = (id: string, title: string) => {
@@ -398,23 +405,15 @@ export function NoteTree() {
       focusRow(id);
       return;
     }
-    run(
-      () => renameNode(id, title),
-      () => {
-        setNotice(`Renamed to “${title}”.`);
-        focusRow(id);
-      }
-    );
+    actions.rename(id, title);
+    setNotice(`Renamed to “${title}”.`);
+    focusRow(id);
   };
 
   const doNudge = (id: string, dir: -1 | 1) => {
-    run(
-      () => nudgeNode(id, dir),
-      () => {
-        setNotice(`Moved ${dir < 0 ? "up" : "down"}.`);
-        focusRow(id);
-      }
-    );
+    actions.nudge(id, dir);
+    setNotice(`Moved ${dir < 0 ? "up" : "down"}.`);
+    focusRow(id);
   };
 
   const doDuplicate = (id: string) => {
@@ -440,26 +439,23 @@ export function NoteTree() {
       null;
     const wasOpen = activePath === node.path || activePath.startsWith(`${node.path}/`);
 
-    run(
-      () => trashNode(id),
-      () => {
-        setNotice(`“${node.title}” moved to trash.`);
-        showToast(
-          `“${node.title}” moved to trash${inside ? ` with ${inside} item${inside === 1 ? "" : "s"}` : ""}`,
-          "good",
-          () =>
-            run(
-              () => restoreNode(id),
-              () => {
-                showToast(`“${node.title}” restored`, "good");
-                focusRow(id);
-              }
-            )
-        );
-        if (wasOpen) go(NOTES_ROOT, { afterWrite: true });
-        focusRow(nextFocus);
-      }
+    actions.trash(id);
+    setNotice(`“${node.title}” moved to trash.`);
+    showToast(
+      `“${node.title}” moved to trash${inside ? ` with ${inside} item${inside === 1 ? "" : "s"}` : ""}`,
+      "good",
+      () =>
+        run(
+          () => actions.restore(id),
+          () => {
+            showToast(`“${node.title}” restored`, "good");
+            reloadVault();
+            focusRow(id);
+          },
+        ),
     );
+    if (wasOpen) go(NOTES_ROOT);
+    focusRow(nextFocus);
   };
 
   const openMenu = (node: VaultItem, x: number, y: number) => {
@@ -704,7 +700,8 @@ export function NoteTree() {
           node.id === rovingId && "kfoc",
           ancestral.has(node.id) && "anc",
           grab === node.id && "grab",
-          moveInfo && !moveInfo.err && moveInfo.destId === node.id && "drop"
+          moveInfo && !moveInfo.err && moveInfo.destId === node.id && "drop",
+          pendingIds.has(node.id) && "pend",
         )}
         onFocus={(e) => { if (e.target === e.currentTarget) setFocusId(node.id); }}
       >
@@ -798,6 +795,16 @@ export function NoteTree() {
         </button>
         <ImportButton parentId={null} canRestore={vaultEmpty} variant="icon" />
         <HowToButton variant="icon" />
+        <button
+          type="button"
+          className="nt-iconbtn"
+          data-tip="Reload vault"
+          title="Reload vault"
+          aria-label="Reload vault"
+          onClick={reloadVault}
+        >
+          <IconRefresh size={15} />
+        </button>
         <button
           type="button"
           className="nt-iconbtn"

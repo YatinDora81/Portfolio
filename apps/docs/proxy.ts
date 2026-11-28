@@ -11,7 +11,9 @@ function loginRedirect(request: NextRequest): NextResponse {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const glued = /^\/notes([^/].+)$/.exec(pathname);
+  // Repair accidental /notesSlug (missing slash). Do not touch sibling
+  // routes like /notes-answers — hyphen after "notes" is intentional.
+  const glued = /^\/notes([A-Za-z0-9].+)$/.exec(pathname);
   if (glued) {
     const url = request.nextUrl.clone();
     url.pathname = `/notes/${glued[1]}`;

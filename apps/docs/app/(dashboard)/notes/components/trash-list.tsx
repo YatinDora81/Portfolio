@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { IconAlertTriangle, IconFileText, IconFolder } from "@tabler/icons-react";
 import { Dialog } from "@/components/ui/dialog";
 import { emptyTrash, purgeNode, restoreNode } from "@/lib/actions/notes";
 import type { TrashRow } from "@/lib/notes/view-types";
+import { useReloadVault } from "./vault-provider";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -17,6 +19,8 @@ function stamp(iso: string) {
 type Ask = { row: TrashRow } | { all: true } | null;
 
 export function TrashList({ rows }: { rows: TrashRow[] }) {
+  const router = useRouter();
+  const reloadVault = useReloadVault();
   const [ask, setAsk] = useState<Ask>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -28,7 +32,12 @@ export function TrashList({ rows }: { rows: TrashRow[] }) {
         () => ({ ok: false, error: "The change never reached the server" }) as const,
       );
       setAsk(null);
-      if (!r.ok) setError(r.error);
+      if (!r.ok) {
+        setError(r.error);
+        return;
+      }
+      reloadVault();
+      router.refresh();
     });
   };
 

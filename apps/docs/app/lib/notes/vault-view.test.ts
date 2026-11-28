@@ -18,6 +18,7 @@ let n = 0;
 const ans = (a: Partial<VaultAnswer> = {}): VaultAnswer => ({
   body: "",
   tags: [],
+  revision: 0,
   confidence: 0,
   lastRevisedAt: null,
   ...a,
@@ -33,6 +34,7 @@ const folder = (path: string, extra: Partial<VaultRow> = {}): VaultRow => ({
   depth: path.split("/").length - 1,
   sortOrder: 0,
   answer: null,
+  attachments: [],
   ...extra,
 });
 
@@ -226,7 +228,13 @@ describe("the views the pane renders", () => {
   test("questionViewIn carries the answer, defaulted when there is no row", () => {
     const v = questionViewIn(ix, ix.byPath.get("/dsa/graphs/bfs")!);
     expect(v.href).toBe("/notes/dsa/graphs/bfs");
-    expect(v.answer).toEqual({ body: "", tags: ["graphs"], confidence: 4, lastRevisedAt: null });
+    expect(v.answer).toEqual({
+      body: "",
+      tags: ["graphs"],
+      revision: 0,
+      confidence: 4,
+      lastRevisedAt: null,
+    });
     expect(v.crumbs).toHaveLength(3);
   });
 

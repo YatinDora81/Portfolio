@@ -29,10 +29,12 @@ export function AnswerView({
       <NoteCrumbs crumbs={node.crumbs} path={node.path} />
 
       <EditorLoader
+        key={node.id}
         nodeId={node.id}
         href={node.href}
         title={node.title}
         body={answer.body}
+        revision={answer.revision}
         tags={answer.tags}
         attachments={node.attachments}
       >

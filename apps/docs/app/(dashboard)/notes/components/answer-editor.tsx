@@ -1,18 +1,30 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { saveAnswer } from "@/lib/actions/notes";
 import type { VaultAttachment } from "@/lib/notes/view-types";
+import { saveAnswerRequest } from "../save-answer";
+import { useAutosave, type AutosaveStatus } from "../use-autosave";
 import { AttachmentEditor } from "./attachment-editor";
 import { HowToButton } from "./how-to-dialog";
 import { hrefFor } from "@/lib/notes/view-types";
 import { unsavedDraft, useNoteNav } from "./vault-provider";
+
+const LABEL: Record<AutosaveStatus, string> = {
+  saved: "Saved",
+  dirty: "Unsaved changes",
+  saving: "Saving…",
+  error: "Not saved. Retrying…",
+  conflict: "Changed somewhere else",
+  gone: "This answer was deleted",
+};
 
 export interface AnswerEditorProps {
   nodeId: string;
   href: string;
   title: string;
   body: string;
+  revision: number;
   tags: string[];
   attachments: VaultAttachment[];
 }
@@ -22,6 +34,7 @@ export default function AnswerEditor({
   href,
   title,
   body,
+  revision,
   tags,
   attachments,
 }: AnswerEditorProps) {
@@ -33,19 +46,37 @@ export default function AnswerEditor({
 
   const tagLine = tags.join(", ");
   const [draftTitle, setDraftTitle] = useState(title);
-  const [draftBody, setDraftBody] = useState(body);
   const [draftTags, setDraftTags] = useState(tagLine);
 
-  const dirty = draftTitle !== title || draftBody !== body || draftTags !== tagLine;
+  const saveBody = useCallback(
+    (text: string, baseRevision: number, final: boolean) =>
+      saveAnswerRequest(nodeId, text, baseRevision, final),
+    [nodeId],
+  );
 
-  const save = () =>
+  const autosave = useAutosave({
+    answerId: nodeId,
+    noteId: nodeId,
+    initialText: body,
+    initialRevision: revision,
+    save: saveBody,
+  });
+
+  const metaDirty = draftTitle !== title || draftTags !== tagLine;
+  const bodyDirty = autosave.status !== "saved";
+  const dirty = metaDirty || bodyDirty;
+
+  const saveMeta = () =>
     start(async () => {
       setError(null);
+      autosave.flush();
+
+      if (!metaDirty) return;
+
       const clean = draftTitle.trim();
       const renamed = clean !== title;
       const r = await saveAnswer(nodeId, {
         title: renamed ? clean : undefined,
-        body: draftBody,
         tags: draftTags.split(",").map((t) => t.trim()).filter(Boolean),
       });
       if (!r.ok) {
@@ -69,16 +100,16 @@ export default function AnswerEditor({
     };
   }, [dirty]);
 
-  const latest = useRef({ save, discard });
+  const latest = useRef({ saveMeta, discard });
   useEffect(() => {
-    latest.current = { save, discard };
+    latest.current = { saveMeta, discard };
   });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        latest.current.save();
+        latest.current.saveMeta();
         return;
       }
       if (e.key === "Escape" && root.current?.contains(document.activeElement)) {
@@ -91,14 +122,77 @@ export default function AnswerEditor({
   }, []);
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!metaDirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [metaDirty]);
+
+  const canSave = metaDirty || bodyDirty;
 
   return (
     <div ref={root}>
+      <p className="nt-hint" role="status" aria-live="polite">
+        {LABEL[autosave.status]}
+        {autosave.status === "error" && autosave.errorCode === "unauthorized"
+          ? " You may be logged out. Log in again in another tab. Your text is kept here."
+          : null}
+        {autosave.status === "error" && autosave.errorCode === "invalid"
+          ? " The text is too long to save."
+          : null}
+      </p>
+
+      {autosave.restored ? (
+        <p className="nt-hint">
+          Restored text that had not been saved.{" "}
+          <button type="button" className="btn ghost" onClick={autosave.dismissRestored}>
+            OK
+          </button>
+        </p>
+      ) : null}
+
+      {autosave.conflict ? (
+        <div className="nt-field" role="alert">
+          <p className="nt-hint nt-bad">
+            This answer was changed somewhere else. Your text is still in the editor.
+          </p>
+          <details>
+            <summary className="nt-hint">Show the other version</summary>
+            <pre className="nt-ta" style={{ whiteSpace: "pre-wrap" }}>
+              {autosave.conflict.theirs}
+            </pre>
+          </details>
+          <div className="nt-acts">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => void navigator.clipboard.writeText(autosave.text)}
+            >
+              Copy my text
+            </button>
+            <button type="button" className="btn pri" onClick={autosave.keepMine}>
+              Keep my version
+            </button>
+            <button type="button" className="btn" onClick={autosave.takeTheirs}>
+              Use the other version
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {autosave.status === "gone" ? (
+        <div className="nt-acts">
+          <p className="nt-hint nt-bad">This answer was deleted. Your text is still here.</p>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => void navigator.clipboard.writeText(autosave.text)}
+          >
+            Copy my text
+          </button>
+        </div>
+      ) : null}
+
       <div className="nt-field">
         <label className="nt-lb" htmlFor={`${id}-t`}>question</label>
         <input
@@ -115,12 +209,13 @@ export default function AnswerEditor({
         <textarea
           id={`${id}-b`}
           className="nt-ta"
-          value={draftBody}
+          value={autosave.text}
           spellCheck
-          onChange={(e) => setDraftBody(e.target.value)}
+          onChange={(e) => autosave.setText(e.target.value)}
+          onBlur={autosave.flush}
         />
         <div className="nt-hint">
-          ⌘S saves · Esc discards · tables · ``` fences ·{" "}
+          Autosaves · ⌘S saves title/tags · Esc discards · tables · ``` fences ·{" "}
           <code>```html preview name.html</code> runs live · <code>::: quiz</code> ·{" "}
           <code>::: details</code> · <code>::: note</code> / <code>tip</code> / <code>warn</code>
           {" · "}
@@ -142,7 +237,12 @@ export default function AnswerEditor({
       <AttachmentEditor nodeId={nodeId} items={attachments} />
 
       <div className="nt-acts">
-        <button className="btn pri" type="button" disabled={pending || !dirty} onClick={save}>
+        <button
+          className="btn pri"
+          type="button"
+          disabled={pending || !canSave}
+          onClick={saveMeta}
+        >
           {pending ? "Saving…" : "Save"}
         </button>
         <button className="btn" type="button" onClick={discard}>

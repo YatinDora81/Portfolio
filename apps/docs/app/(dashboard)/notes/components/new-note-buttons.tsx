@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { IconFilePlus, IconFolderPlus } from "@tabler/icons-react";
-import { createNode } from "@/lib/actions/notes";
 import { hrefFor, type NoteKind } from "@/lib/notes/view-types";
+import { useNoteActions } from "../use-note-actions";
 import { useNoteNav } from "./vault-provider";
 
 export function NewNoteButtons({ parentId }: { parentId: string | null }) {
   const go = useNoteNav();
-  const [pending, start] = useTransition();
+  const actions = useNoteActions();
   const [kind, setKind] = useState<NoteKind | null>(null);
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -18,17 +18,13 @@ export function NewNoteButtons({ parentId }: { parentId: string | null }) {
     setTitle("");
   };
 
-  const create = (k: NoteKind) =>
-    start(async () => {
-      setError(null);
-      const r = await createNode(parentId, k, title);
-      if (!r.ok) {
-        setError(r.error);
-        return;
-      }
-      close();
-      go(hrefFor(r.path), { afterWrite: true });
-    });
+  const create = (k: NoteKind) => {
+    setError(null);
+    if (!title.trim()) return;
+    const node = actions.create({ parentId, kind: k, title });
+    close();
+    go(hrefFor(node.path));
+  };
 
   if (kind) {
     const folder = kind === "FOLDER";
@@ -55,8 +51,8 @@ export function NewNoteButtons({ parentId }: { parentId: string | null }) {
             if (e.key === "Escape") close();
           }}
         />
-        <button className="btn pri" type="submit" disabled={pending || !title.trim()}>
-          {pending ? "Creating…" : "Create"}
+        <button className="btn pri" type="submit" disabled={!title.trim()}>
+          Create
         </button>
         <button className="btn ghost" type="button" onClick={close}>
           Cancel

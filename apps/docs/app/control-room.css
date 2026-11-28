@@ -1353,6 +1353,7 @@ a.abt-l:hover .abt-go { color: var(--accT) }
 .nt-item.anc > .nt-row:hover .nt-ic, .nt-item.anc.kfoc > .nt-row .nt-ic { opacity: .8 }
 .nt-item.grab > .nt-row { background: var(--amber-soft); color: var(--ambT); box-shadow: inset 0 0 0 1px var(--amber) }
 .nt-item.drop > .nt-row { background: var(--good-soft); color: var(--goodT); box-shadow: inset 0 0 0 1px var(--good) }
+.nt-item.pend > .nt-row { opacity: .45 }
 .nt-inline { display: flex; align-items: center; gap: 6px; padding: 3px 7px }
 .nt-inline .nt-ic { color: var(--c1); opacity: 1 }
 .nt-inline-in {
