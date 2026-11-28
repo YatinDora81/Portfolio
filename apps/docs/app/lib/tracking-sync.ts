@@ -1,9 +1,5 @@
 import "server-only";
-import {
-  aggregateOpenTrackingByEmail,
-  isSupabaseTrackingEnabled,
-  listAllOpenTracking,
-} from "./supabase-tracking";
+import { isSupabaseTrackingEnabled, readOpenCountsByEmail } from "./supabase-tracking";
 import { resetWritableSheetCache, updateSheetOpenStats } from "./sheet-write";
 
 export interface TrackingSyncResult {
@@ -28,8 +24,7 @@ export async function syncOpenTrackingToSheet(): Promise<TrackingSyncResult> {
   }
 
   resetWritableSheetCache();
-  const rows = await listAllOpenTracking();
-  const byEmail = aggregateOpenTrackingByEmail(rows);
+  const { rows, byEmail } = await readOpenCountsByEmail();
 
   let updated = 0;
   let skippedNotInStorage = 0;
@@ -46,7 +41,7 @@ export async function syncOpenTrackingToSheet(): Promise<TrackingSyncResult> {
   }
 
   return {
-    supabaseRows: rows.length,
+    supabaseRows: rows,
     uniqueEmails: byEmail.size,
     updated,
     skippedNotInStorage,

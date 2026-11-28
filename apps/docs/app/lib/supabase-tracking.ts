@@ -24,7 +24,7 @@ function getClient(): SupabaseClient {
   return client;
 }
 
-export interface OpenTrackingRow {
+interface OpenTrackingRow {
   message_id: string;
   email: string;
   open_count: number;
@@ -32,7 +32,7 @@ export interface OpenTrackingRow {
   created_at: string;
 }
 
-export async function listAllOpenTracking(): Promise<OpenTrackingRow[]> {
+async function listAllOpenTracking(): Promise<OpenTrackingRow[]> {
   const supabase = getClient();
   const pageSize = 1000;
   const all: OpenTrackingRow[] = [];
@@ -46,7 +46,7 @@ export async function listAllOpenTracking(): Promise<OpenTrackingRow[]> {
       .range(from, from + pageSize - 1);
 
     if (error) throw new Error(error.message);
-    const batch = (data || []) as OpenTrackingRow[];
+    const batch = (data ?? []) as OpenTrackingRow[];
     all.push(...batch);
     if (batch.length < pageSize) break;
     from += pageSize;
@@ -55,20 +55,25 @@ export async function listAllOpenTracking(): Promise<OpenTrackingRow[]> {
   return all;
 }
 
-export function aggregateOpenTrackingByEmail(
-  rows: OpenTrackingRow[],
-): Map<string, { openCount: number; lastOpenedAt?: Date }> {
-  const map = new Map<string, { openCount: number; lastOpenedAt?: Date }>();
+export type OpenCountStats = { openCount: number; lastOpenedAt?: Date };
+
+/** Read-only: aggregates open counts from the `email_open_tracking` table. */
+export async function readOpenCountsByEmail(): Promise<{
+  rows: number;
+  byEmail: Map<string, OpenCountStats>;
+}> {
+  const rows = await listAllOpenTracking();
+  const byEmail = new Map<string, OpenCountStats>();
 
   for (const row of rows) {
     const email = row.email.trim().toLowerCase();
     if (!email) continue;
 
     const lastAt = row.last_opened_at ? new Date(row.last_opened_at) : undefined;
-    const existing = map.get(email);
+    const existing = byEmail.get(email);
 
     if (!existing) {
-      map.set(email, {
+      byEmail.set(email, {
         openCount: row.open_count ?? 0,
         lastOpenedAt: lastAt,
       });
@@ -81,5 +86,5 @@ export function aggregateOpenTrackingByEmail(
     }
   }
 
-  return map;
+  return { rows: rows.length, byEmail };
 }
