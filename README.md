@@ -7,7 +7,7 @@
 A public site that renders entirely from Postgres, and an admin app that edits every pixel of it
 and pushes changes live — no redeploys, no hardcoded copy.
 
-[**yatindora.in**](https://yatindora.in) · [GitHub](https://github.com/YatinDora81/Portfolio)
+[**www.yatindora.in**](https://www.yatindora.in) · [GitHub](https://github.com/YatinDora81/Portfolio)
 
 ![Next.js](https://img.shields.io/badge/Next.js-16.4.6-000?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19.3-149eca?logo=react)
