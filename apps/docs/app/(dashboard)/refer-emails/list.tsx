@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardHead } from "@/components/ui/card";
 import {
@@ -62,7 +62,7 @@ function useAutoSync(fetchedAt: string) {
     return () => clearInterval(tick);
   }, []);
 
-  const triggerSync = () => {
+  const triggerSync = useCallback(() => {
     startTransition(async () => {
       try {
         await syncReferEmails();
@@ -72,38 +72,25 @@ function useAutoSync(fetchedAt: string) {
         // next tick will retry
       }
     });
-  };
+  }, [router]);
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-
-    const schedule = () => {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        if (typeof document === "undefined" || document.visibilityState === "visible") {
-          triggerSync();
-        }
-        schedule();
-      }, AUTO_SYNC_INTERVAL_MS);
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const start = () => {
+      if (!timer) timer = setInterval(triggerSync, AUTO_SYNC_INTERVAL_MS);
     };
-
-    schedule();
-
-    const onVisibility = () => {
-      if (document.visibilityState !== "visible") return;
-      const elapsed = Date.now() - lastSyncedAtRef.current;
-      if (elapsed >= AUTO_SYNC_INTERVAL_MS) {
-        triggerSync();
-      }
+    const stop = () => {
+      if (timer) clearInterval(timer);
+      timer = undefined;
     };
+    const onVisibility = () => (document.visibilityState === "visible" ? start() : stop());
+    onVisibility();
     document.addEventListener("visibilitychange", onVisibility);
-
     return () => {
-      if (timer) clearTimeout(timer);
+      stop();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [triggerSync]);
 
   const msUntilNext = Math.max(
     0,

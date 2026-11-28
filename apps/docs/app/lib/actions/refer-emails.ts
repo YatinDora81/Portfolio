@@ -2,9 +2,9 @@
 
 import { getAdminFor } from "@/lib/guard";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { prisma } from "db";
-import { invalidateSheetCache } from "@/lib/sheet";
+import { REFER_SHEET_TAG } from "@/lib/sheet";
 import { syncOpenTrackingToSheet, type TrackingSyncResult } from "@/lib/tracking-sync";
 import { UTM_TAGGED } from "@/lib/utm";
 
@@ -55,7 +55,7 @@ export async function syncReferEmails(): Promise<SyncReferEmailsResult> {
     // keep sync successful even if utm stats query fails
   }
 
-  invalidateSheetCache();
+  updateTag(REFER_SHEET_TAG);
   revalidatePath("/refer-emails");
   return { ...result, utmChecked, utmStats };
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { GoogleSpreadsheet } from "google-spreadsheet";
 import { JWT } from "google-auth-library";
 import { env } from "@repo/config/env";
@@ -64,6 +65,9 @@ export interface SheetData {
   fetchedAt: string;
 }
 
+export const REFER_SHEET_TAG = "refer-sheet";
+export const SHEET_SYNC_INTERVAL_MS = 40_000;
+
 function parseISO(value: string | undefined | null): string | null {
   if (!value) return null;
   const d = new Date(value);
@@ -82,19 +86,8 @@ function normalizeStatus(value: string | undefined): ContactStatus {
   return "pending";
 }
 
-let cached: SheetData | null = null;
-let cachedAt = 0;
-const CACHE_TTL_MS = 40_000;
-export const SHEET_SYNC_INTERVAL_MS = 40_000;
-
-export async function getSheetContacts(opts?: {
-  force?: boolean;
-}): Promise<SheetData> {
-  const now = Date.now();
-  if (!opts?.force && cached && now - cachedAt < CACHE_TTL_MS) {
-    return cached;
-  }
-
+/** Uncached sheet read. All dates are ISO strings so unstable_cache JSON round-trips cleanly. */
+async function readSheetRows(): Promise<SheetData> {
   const sheetId = env.GOOGLE_SHEET_ID;
   const tabName = env.GOOGLE_SHEET_TAB || "Contacts";
   const clientEmail = env.GOOGLE_CLIENT_EMAIL;
@@ -157,7 +150,7 @@ export async function getSheetContacts(opts?: {
     if (c.openCount > 0) stats.uniqueOpens++;
   }
 
-  cached = {
+  return {
     contacts,
     stats,
     sheetTitle: doc.title,
@@ -165,11 +158,16 @@ export async function getSheetContacts(opts?: {
     sheetUrl: `https://docs.google.com/spreadsheets/d/${sheetId}/edit`,
     fetchedAt: new Date().toISOString(),
   };
-  cachedAt = now;
-  return cached;
 }
 
-export function invalidateSheetCache() {
-  cached = null;
-  cachedAt = 0;
+const readSheetCached = unstable_cache(async () => readSheetRows(), ["refer-sheet-rows"], {
+  revalidate: 40,
+  tags: [REFER_SHEET_TAG],
+});
+
+export async function getSheetContacts(opts?: {
+  force?: boolean;
+}): Promise<SheetData> {
+  if (opts?.force) return readSheetRows();
+  return readSheetCached();
 }
