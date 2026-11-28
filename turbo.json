@@ -30,7 +30,14 @@
     "R2_ACCESS_KEY_ID",
     "R2_SECRET_ACCESS_KEY",
     "R2_BUCKET",
-    "CDN_BASE_URL"
+    "CDN_BASE_URL",
+    "CI",
+    "E2E_DATABASE_URL",
+    "E2E_ALLOWED_DB_HOSTS",
+    "E2E_ADMIN_EMAIL",
+    "E2E_ADMIN_PASSWORD",
+    "E2E_PORT",
+    "E2E_SKIP_BUILD"
   ],
   "tasks": {
     "db:generate": {

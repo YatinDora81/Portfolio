@@ -12,6 +12,13 @@ resume/
 .env
 .env.*
 !.env.example
+!.env.*.example
+
+# Playwright (any workspace)
+**/playwright/.auth/
+**/playwright-report/
+**/test-results/
+**/blob-report/
 
 # Private working notes
 FIXES.md
