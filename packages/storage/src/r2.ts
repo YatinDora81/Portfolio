@@ -10,6 +10,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "@repo/config/env";
+import { logger } from "@repo/shared/logger";
 import { err, ok, type Result } from "@repo/shared/result";
 
 export type StorageCode = "NOT_CONFIGURED" | "NOT_FOUND" | "PARTIAL" | "STORAGE_ERROR";
@@ -251,6 +252,9 @@ export async function listKeys(
     return ok({ keys, truncated, partial: false });
   } catch (e) {
     if (keys.length === 0) return err<KeyListing>(reason(e), "STORAGE_ERROR");
+    logger.error("storage", "storage.list_keys_partial", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
     return ok({ keys, truncated: true, partial: true });
   }
 }

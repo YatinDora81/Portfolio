@@ -1,4 +1,5 @@
 import { Prisma, prisma } from 'db';
+import { logger } from '@repo/shared/logger';
 import {
   bestStreak,
   buildWeeks,
@@ -121,7 +122,10 @@ export async function refreshGithubActivity(handle: string): Promise<boolean> {
     days = (json.contributions ?? []).filter(isDay);
     if (days.length < MIN_DAYS) return false;
     total = json.total?.lastYear ?? days.reduce((sum, d) => sum + d.count, 0);
-  } catch {
+  } catch (e) {
+    logger.error("github", "github.fetch_failed", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
     return false;
   }
 
@@ -162,7 +166,10 @@ export async function refreshGithubActivity(handle: string): Promise<boolean> {
 
     await prisma.$transaction(writes);
     return true;
-  } catch {
+  } catch (e) {
+    logger.error("github", "github.persist_failed", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
     return false;
   }
 }

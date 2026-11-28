@@ -11,6 +11,7 @@ import { getUtmSeries } from "@/lib/utm";
 import {
   IconInbox, IconPencil, IconFolderCode, IconCpu, IconPlus, IconSparkles,
   IconSettings2, IconArrowUpRight, IconUser, IconQuote, IconTag, IconLink,
+  IconAlertTriangle, IconRefresh,
 } from "@tabler/icons-react";
 
 const SITE = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
@@ -22,6 +23,7 @@ async function liveHeroTitleCount() {
 }
 
 async function getDashboardData() {
+  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const [
     unreadMessages, totalMessages, recentMessages,
     liveBlogs, totalBlogs,
@@ -29,6 +31,7 @@ async function getDashboardData() {
     visibleSkills, totalSkills,
     heroTitles, aboutParagraphs, quotes, contactPurposes, socialLinks,
     utm,
+    failedRollups, failedRevalidations,
   ] = await Promise.all([
     prisma.contactMessage.count({ where: { status: "UNREAD" } }),
     prisma.contactMessage.count(),
@@ -49,6 +52,10 @@ async function getDashboardData() {
     prisma.contactPurpose.count(),
     prisma.socialLink.count(),
     getUtmSeries(14),
+    prisma.rollupRun.count({ where: { status: "error", createdAt: { gte: since } } }),
+    prisma.revalidationLog.count({
+      where: { status: { in: ["FAILED", "TIMEOUT"] }, createdAt: { gte: since } },
+    }),
   ]);
 
   return {
@@ -58,6 +65,7 @@ async function getDashboardData() {
     visibleSkills, totalSkills,
     heroTitles, aboutParagraphs, quotes, contactPurposes, socialLinks,
     utm,
+    failedRollups, failedRevalidations,
   };
 }
 
@@ -135,6 +143,18 @@ export default async function DashboardPage() {
           <div className="stat-m">
             {hiddenSkills > 0 ? <>{hiddenSkills} hidden</> : <em>all visible</em>}
           </div>
+        </Link>
+
+        <Link href="/analytics" className="stat">
+          <div className="stat-k"><IconAlertTriangle size={11} /> failed rollups</div>
+          <div className="stat-v">{d.failedRollups}</div>
+          <div className="stat-m">last 7 days</div>
+        </Link>
+
+        <Link href="/revalidation" className="stat">
+          <div className="stat-k"><IconRefresh size={11} /> failed revalidations</div>
+          <div className="stat-v">{d.failedRevalidations}</div>
+          <div className="stat-m">last 7 days</div>
         </Link>
       </div>
 

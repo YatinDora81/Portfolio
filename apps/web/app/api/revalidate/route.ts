@@ -1,5 +1,6 @@
 import { env } from "@repo/config/env";
 import { safeEqual } from "@repo/shared/crypto";
+import { logger } from "@repo/shared/logger";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -42,6 +43,9 @@ export async function POST(request: NextRequest) {
       for (const tag of tags) revalidateTag(tag, "max");
     }
   } catch (e) {
+    logger.error("revalidate", "revalidate.cache_failed", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Revalidation failed" },
       { status: 500 },

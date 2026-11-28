@@ -1,5 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { logger } from "@repo/shared/logger";
 import { prisma } from "./index";
 
 export async function acquireLock(
@@ -31,6 +32,8 @@ async function releaseLock(key: string, holder: string): Promise<void> {
   try {
     await prisma.jobLock.deleteMany({ where: { key, lockedBy: holder } });
   } catch (e) {
-    console.error("[lock] release failed", key, e);
+    logger.error("lock", "lock.release_failed", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
   }
 }
