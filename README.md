@@ -468,6 +468,29 @@ ANALYZE=true bun run build   # bundle treemaps under apps/web/.next/analyze/
 
 ---
 
+## End-to-end test
+
+One Playwright run in `apps/e2e` drives a real Chromium through the notes vault: create, rename,
+move, reorder, trash — and reloads after every step so optimistic UI that never reached the server
+fails the test. It also covers answer autosave (Phase 9).
+
+It needs a **throwaway** Postgres database. The env guard refuses any host that is not localhost
+(or listed in `E2E_ALLOWED_DB_HOSTS`). Never point it at production.
+
+```bash
+cp apps/e2e/.env.e2e.example apps/e2e/.env.e2e   # then edit it
+cd apps/e2e
+bunx playwright install chromium                  # once
+bun run e2e                                       # build, start, test
+bun run e2e:report                                # open the last report
+```
+
+With Docker for the throwaway DB:
+
+```bash
+docker run --name portfolio-e2e -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=portfolio_e2e -p 54329:5432 -d postgres:17
+```
+
 ## Gotchas
 
 - **`revalidateTag` takes two arguments in Next 16** — `revalidateTag(tag, "max")` in a route
