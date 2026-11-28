@@ -1,0 +1,8 @@
+# Local secrets and throwaway env (example stays tracked)
+.env.e2e
+
+# Playwright runtime
+playwright/.auth/
+playwright-report/
+test-results/
+blob-report/
