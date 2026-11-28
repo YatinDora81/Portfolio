@@ -17,6 +17,7 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   title: "Admin Dashboard",
   description: "Portfolio Admin Dashboard",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({
