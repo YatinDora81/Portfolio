@@ -306,8 +306,9 @@ flowchart LR
     sess[(AnalyticsSession<br/>utm_content = base64 email)] --> page
 ```
 
-The sheet is read through a 40-second in-memory cache; "Sync & Refresh" pushes Supabase open
-counts back into the sheet, then reloads. Portfolio visits are matched by decoding `utm_content`.
+The sheet is read through Next.js `unstable_cache` (40s, tag `refer-sheet`); "Sync & Refresh"
+pushes Supabase open counts into the sheet, calls `updateTag("refer-sheet")`, then reloads.
+Portfolio visits are matched by decoding `utm_content`.
 
 ---
 
@@ -315,7 +316,7 @@ counts back into the sheet, then reloads. Portfolio visits are matched by decodi
 
 | Package | Contents |
 |---|---|
-| `db` | Prisma schema (43 models, 17 enums), pooled client, and subpath helpers: `lock`, `maintenance`, `publish-due`, `rate-limit`, `rollup`, `visibility`, `analytics-salt` |
+| `db` | Prisma schema (45 models, 17 enums), pooled client, and subpath helpers: `lock`, `maintenance`, `publish-due`, `rate-limit`, `rollup`, `visibility`, `analytics-salt` |
 | `config` | `@repo/config/env` — the single Zod schema every env var passes through |
 | `shared` | `attribution`, `crypto`, `dates`, `flags`, `form-token`, `logger`, `preview-token`, `request-facts`, `result`, `slug`, `spam`, `tags`, `turnstile` |
 | `email` | `auth`, `html`, `send`, `templates` |
@@ -327,7 +328,7 @@ counts back into the sheet, then reloads. Portfolio visits are matched by decodi
 
 ## Database
 
-**43 models, 17 enums**, grouped by domain:
+**45 models, 17 enums**, grouped by domain:
 
 | Domain | Models |
 |---|---|
