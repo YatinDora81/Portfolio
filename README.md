@@ -422,9 +422,18 @@ Everything is validated at boot by `packages/config/src/env.ts`, so a bad value 
 
 ### Database
 
+**Schema workflow.** Throwaway databases (local, CI) use `db:push`. Production uses migrations
+only, applied with `prisma migrate deploy` through `DIRECT_URL`. Never run `db:push` against
+production — P7-1's host guard enforces that for `db:push` / `seed`.
+
+The earliest migration (`20260307195336_init`) creates the base tables. Later history also
+includes an empty drift marker and additive changes; the current Prisma schema has diverged
+from a pure migrate-from-empty path (v2 cutover SQL lived outside `prisma/migrations`), so CI
+should keep using `db:push` for throwaway DBs rather than `migrate deploy`.
+
 ```bash
 cd packages/db
-bun run db:push        # push the schema
+bun run db:push        # throwaway DBs only — push the schema
 bun run db:generate    # generate the Prisma client
 bun run seed           # optional; destructive (wipes and rewrites seeded tables)
 bun run flags:seed     # optional: seed feature flags
