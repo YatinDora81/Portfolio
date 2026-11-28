@@ -483,3 +483,7 @@ ANALYZE=true bun run build   # bundle treemaps under apps/web/.next/analyze/
 ## Further reading
 
 - [packages/db/README.md](./packages/db/README.md) — schema notes
+
+## License
+
+No license is granted. The code is published for reference only.

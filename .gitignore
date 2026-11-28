@@ -92,3 +92,9 @@ backups/
 
 # Scratch / design prototypes
 tmp/
+
+# Credential files
+*service-account*.json
+*credentials*.json
+*.p12
+*.key
