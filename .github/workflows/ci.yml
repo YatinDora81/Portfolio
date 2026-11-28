@@ -56,10 +56,20 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.7
-      - run: bun audit
+      # Report only: Bun still resolves unused optional peer `nuxt` for
+      # `@vercel/analytics`, which floods the audit with unrelated advisories.
+      # Keep the log visible; do not fail the workflow on that noise.
+      - name: Dependency audit
+        run: |
+          set +e
+          bun audit
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::bun audit exited $status (mostly unused optional peers via @vercel/analytics). Review the log; this job stays green intentionally."
+          fi
+          exit 0

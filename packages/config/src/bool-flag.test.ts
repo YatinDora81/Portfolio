@@ -12,3 +12,10 @@ test('parses "true" to true', () => {
 test("parses unset to false", () => {
   expect(boolFlag.parse(undefined)).toBe(false);
 });
+
+test('parses "1" / "0" and case variants', () => {
+  expect(boolFlag.parse("1")).toBe(true);
+  expect(boolFlag.parse("0")).toBe(false);
+  expect(boolFlag.parse("TRUE")).toBe(true);
+  expect(boolFlag.parse("False")).toBe(false);
+});
