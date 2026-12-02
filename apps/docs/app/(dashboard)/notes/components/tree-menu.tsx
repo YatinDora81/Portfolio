@@ -175,13 +175,17 @@ export function TreeMenu({
             data-testid={
               row.key === "nq"
                 ? "notes-new-note"
-                : row.key === "rn"
-                  ? "notes-action-rename"
-                  : row.key === "mv"
-                    ? "notes-action-move"
-                    : row.key === "tr"
-                      ? "notes-action-trash"
-                      : undefined
+                : row.key === "nf"
+                  ? "notes-new-subfolder"
+                  : row.key === "rn"
+                    ? "notes-action-rename"
+                    : row.key === "mv"
+                      ? "notes-action-move"
+                      : row.key === "dup"
+                        ? "notes-action-duplicate"
+                        : row.key === "tr"
+                          ? "notes-action-trash"
+                          : undefined
             }
             type="button"
             role="menuitem"

@@ -1,18 +1,29 @@
 import { expect, test as setup } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { adminEmail, adminPassword } from "../env";
+import { AUTH_STATE } from "../projects";
 
-const authFile = "playwright/.auth/admin.json";
+setup("authenticate as the seeded e2e admin and save storage state", async ({ page }) => {
+  mkdirSync(dirname(AUTH_STATE), { recursive: true });
 
-setup("log in as the test admin", async ({ page }) => {
   await page.goto("/login");
+  await expect(page.locator('input[name="identifier"]')).toBeVisible();
+
   // Login Input labels are not htmlFor-associated; use the name attributes.
   await page.locator('input[name="identifier"]').fill(adminEmail);
   await page.locator('input[name="password"]').fill(adminPassword);
   await page.getByRole("button", { name: /sign in/i }).click();
 
-  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
-  const cookies = await page.context().cookies();
-  expect(cookies.some((cookie) => cookie.name === "admin_session")).toBe(true);
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"), {
+    timeout: 30_000,
+  });
 
-  await page.context().storageState({ path: authFile });
+  const cookies = await page.context().cookies();
+  const session = cookies.find((cookie) => cookie.name === "admin_session");
+  expect(session, "expected admin_session cookie after login").toBeTruthy();
+  // Must be false so WebKit/iPhone accept the cookie over http://127.0.0.1.
+  expect(session!.secure, "E2E admin_session must not be Secure").toBe(false);
+
+  await page.context().storageState({ path: AUTH_STATE });
 });

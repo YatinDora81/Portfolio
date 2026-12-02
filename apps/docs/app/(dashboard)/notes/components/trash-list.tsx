@@ -82,6 +82,7 @@ export function TrashList({ rows }: { rows: TrashRow[] }) {
             <button
               type="button"
               className="btn"
+              data-testid="notes-trash-restore"
               disabled={pending}
               onClick={() => run(() => restoreNode(r.id))}
             >
@@ -90,6 +91,7 @@ export function TrashList({ rows }: { rows: TrashRow[] }) {
             <button
               type="button"
               className="btn danger"
+              data-testid="notes-trash-delete"
               disabled={pending}
               onClick={() => setAsk({ row: r })}
             >
@@ -100,7 +102,13 @@ export function TrashList({ rows }: { rows: TrashRow[] }) {
       </div>
 
       <div className="nt-acts">
-        <button type="button" className="btn danger" disabled={pending} onClick={() => setAsk({ all: true })}>
+        <button
+          type="button"
+          className="btn danger"
+          data-testid="notes-trash-empty"
+          disabled={pending}
+          onClick={() => setAsk({ all: true })}
+        >
           Empty trash
         </button>
         <span className="nt-stamp">

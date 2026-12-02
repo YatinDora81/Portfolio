@@ -158,7 +158,7 @@ export default function AnswerEditor({
       ) : null}
 
       {autosave.conflict ? (
-        <div className="nt-field" role="alert">
+        <div className="nt-field" role="alert" data-testid="answer-conflict">
           <p className="nt-hint nt-bad">
             This answer was changed somewhere else. Your text is still in the editor.
           </p>

@@ -16,9 +16,15 @@ export async function getSession() {
 
 export async function setSessionCookie(token: string) {
   const cookieStore = await cookies();
+  // Secure cookies must match the admin origin. E2E (and any http:// ADMIN_BASE_URL)
+  // cannot use Secure — WebKit drops them on non-HTTPS. Production https:// keeps Secure.
+  const adminBase = process.env.ADMIN_BASE_URL ?? "";
+  const secure = adminBase
+    ? adminBase.startsWith("https://")
+    : process.env.NODE_ENV === "production";
   cookieStore.set(COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure,
     sameSite: "lax",
     maxAge: 60 * 60 * 24 * 7, // 7 days
     path: "/",

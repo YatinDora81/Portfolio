@@ -1,7 +1,8 @@
 "use client";
 
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode,
+  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
+  type ReactNode,
 } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,14 +20,28 @@ interface Drawer {
 
 const DrawerCtx = createContext<Drawer | null>(null);
 
+/**
+ * Survive `router.refresh()` remounts of NotesShell. Without this, a mid-click
+ * remount resets the drawer closed and Playwright retries against a hidden toolbar.
+ */
+let drawerOpenAcrossRemount = false;
+
 export function TreeDrawerProvider({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(drawerOpenAcrossRemount);
   const pathname = usePathname();
+  const pathSeen = useRef(pathname);
 
   const show = useCallback(() => setOpen(true), []);
   const hide = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
+    drawerOpenAcrossRemount = open;
+  }, [open]);
+
+  // Close only on a real navigation — not on the mount effect after a remount.
+  useEffect(() => {
+    if (pathSeen.current === pathname) return;
+    pathSeen.current = pathname;
     setOpen(false);
   }, [pathname]);
 
@@ -77,6 +92,7 @@ export function NotesMobileBar() {
       <button
         type="button"
         className="nt-mbar-b"
+        data-testid="notes-open-drawer"
         aria-expanded={open}
         aria-controls="nt-tree-panel"
         onClick={show}

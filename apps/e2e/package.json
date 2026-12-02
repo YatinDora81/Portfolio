@@ -3,9 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
+    "e2e:install": "playwright install --with-deps chromium firefox webkit",
+    "e2e:preflight": "bun scripts/preflight.ts",
     "e2e:prepare": "bun scripts/prepare.ts",
-    "e2e": "bun run e2e:prepare && playwright test",
+    "e2e": "bun run e2e:preflight && bun run e2e:prepare && playwright test",
+    "e2e:smoke": "E2E_SUITE=smoke bun run e2e",
+    "e2e:desktop": "E2E_SUITE=desktop bun run e2e",
+    "e2e:mobile": "E2E_SUITE=mobile bun run e2e",
     "e2e:ui": "bun run e2e:prepare && playwright test --ui",
+    "e2e:list": "playwright test --list",
     "e2e:report": "playwright show-report",
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit"

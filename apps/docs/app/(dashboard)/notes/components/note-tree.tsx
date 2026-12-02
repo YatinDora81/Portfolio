@@ -788,6 +788,7 @@ export function NoteTree() {
           type="button"
           className="nt-iconbtn"
           data-tip="New question"
+          data-testid="notes-new-question"
           title="New question"
           aria-label="New question"
           onClick={() => beginCreate(null, "QUESTION")}
@@ -811,6 +812,7 @@ export function NoteTree() {
           type="button"
           className="nt-iconbtn"
           data-tip="Reload vault"
+          data-testid="notes-reload"
           title="Reload vault"
           aria-label="Reload vault"
           onClick={reloadVault}

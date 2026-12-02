@@ -5,13 +5,15 @@ import { config as loadEnv } from "dotenv";
 const packageDir = process.cwd();
 export const repoRoot = resolve(packageDir, "../..");
 if (!existsSync(resolve(repoRoot, "turbo.json"))) {
-  throw new Error("Run E2E commands from apps/e2e, for example `bun run e2e`.");
+  throw new Error("Run E2E commands from apps/e2e (for example `bun run e2e`).");
 }
 
 loadEnv({ path: resolve(packageDir, ".env.e2e"), quiet: true });
 
+export const isCI = Boolean(process.env.CI);
+
 function required(name: string): string {
-  const value = process.env[name];
+  const value = process.env[name]?.trim();
   if (!value) {
     throw new Error(`Missing ${name}. Copy apps/e2e/.env.e2e.example to apps/e2e/.env.e2e.`);
   }
@@ -38,25 +40,61 @@ function assertThrowawayDatabase(url: string): void {
   );
 }
 
+function assertPort(value: number): number {
+  if (!Number.isInteger(value) || value < 1024 || value > 65535) {
+    throw new Error(`E2E_PORT must be an integer between 1024 and 65535 (got ${value}).`);
+  }
+  return value;
+}
+
+export type Suite = "all" | "desktop" | "mobile" | "smoke";
+
+export function parseSuite(raw = process.env.E2E_SUITE): Suite {
+  const value = (raw ?? "all").trim().toLowerCase();
+  if (value === "desktop" || value === "mobile" || value === "smoke" || value === "all") {
+    return value;
+  }
+  throw new Error(`Invalid E2E_SUITE="${raw}". Use all | desktop | mobile | smoke.`);
+}
+
 export const databaseUrl = required("E2E_DATABASE_URL");
 assertThrowawayDatabase(databaseUrl);
 
 export const adminEmail = required("E2E_ADMIN_EMAIL");
 export const adminPassword = required("E2E_ADMIN_PASSWORD");
-export const port = Number(process.env.E2E_PORT ?? "3101");
-export const baseURL = `http://localhost:${port}`;
+if (adminPassword.length < 16) {
+  throw new Error("E2E_ADMIN_PASSWORD must be at least 16 characters.");
+}
 
-// Environment for the admin under test. Real environment values win over apps/docs/.env,
-// so the server always uses the E2E database and never a real service.
+export const port = assertPort(Number(process.env.E2E_PORT ?? "3101"));
+export const baseURL = `http://127.0.0.1:${port}`;
+export const suite = parseSuite();
+
+/** Deterministic throwaway secrets for the admin under test — never real production values. */
+const JWT_SECRET = "e2e-jwt-secret-e2e-jwt-secret-e2e!!";
+const REVALIDATE_SECRET = "e2e-revalidate-secret-e2e-revalidate!";
+const PREVIEW_SECRET = "e2e-preview-secret-e2e-preview-sec!";
+const CRON_SECRET = "e2e-cron-secret-e2e-cron-secret-e2e!";
+const CONTACT_FORM_HMAC_SECRET = "e2e-contact-hmac-secret-e2e-hmac!!";
+
+/**
+ * Environment for the admin under test.
+ * Real shell env does not leak in — the E2E DB and throwaway secrets always win.
+ */
 export const serverEnv: Record<string, string> = {
+  NODE_ENV: "production",
   DATABASE_URL: databaseUrl,
   DIRECT_URL: "",
-  JWT_SECRET: "e2e-only-e2e-only-e2e-only-e2e-only-e2e",
-  REVALIDATE_SECRET: "e2e-only-e2e-only-e2e-only-e2e-only-e2e",
+  JWT_SECRET,
+  REVALIDATE_SECRET,
+  PREVIEW_SECRET,
+  CRON_SECRET,
+  CONTACT_FORM_HMAC_SECRET,
+  REFER_TRACKING_SECRET: "",
   SMTP_EMAIL: "e2e@example.com",
   SMTP_PASSWORD: "e2e-only",
-  NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
-  PREVIEW_SECRET: "",
+  NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3000",
+  ADMIN_BASE_URL: baseURL,
   R2_ACCOUNT_ID: "",
   R2_ACCESS_KEY_ID: "",
   R2_SECRET_ACCESS_KEY: "",
@@ -68,6 +106,8 @@ export const serverEnv: Record<string, string> = {
   GOOGLE_PRIVATE_KEY: "",
   SUPABASE_URL: "",
   SUPABASE_SERVICE_ROLE_KEY: "",
-  CRON_SECRET: "",
-  REFER_TRACKING_SECRET: "",
+  TRACKING_ENABLED: "false",
+  TURNSTILE_SECRET_KEY: "",
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "",
+  NOTIFY_EMAIL_TO: "",
 };
