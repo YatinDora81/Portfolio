@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import { adminEmail, adminPassword, databaseUrl, repoRoot } from "../env";
+import { adminEmail, adminPassword, databaseUrl, repoRoot, suite } from "../env";
+import { targetsForSuite } from "../projects";
 
 const dbDir = resolve(repoRoot, "packages/db");
 const env = {
@@ -12,10 +13,23 @@ const env = {
   E2E_ADMIN_PASSWORD: adminPassword,
 };
 
-function run(script: string): void {
-  const result = spawnSync("bun", ["run", script], { cwd: dbDir, env, stdio: "inherit" });
-  if (result.status !== 0) process.exit(result.status ?? 1);
+function run(label: string, command: string, args: string[], cwd: string): void {
+  console.log(`e2e prepare: ${label}`);
+  const result = spawnSync(command, args, { cwd, env, stdio: "inherit" });
+  if (result.status !== 0) {
+    console.error(`e2e prepare: ${label} failed (exit ${result.status ?? 1})`);
+    process.exit(result.status ?? 1);
+  }
 }
 
-run("db:push");
-run("e2e:seed");
+const targets = targetsForSuite(suite);
+console.log(
+  `e2e prepare: suite=${suite} → ${targets.length} browser/device project(s): ${targets
+    .map((t) => t.name)
+    .join(", ")}`,
+);
+
+run("db:push", "bun", ["run", "db:push"], dbDir);
+run("e2e:seed", "bun", ["run", "e2e:seed"], dbDir);
+
+console.log("e2e prepare: ok");

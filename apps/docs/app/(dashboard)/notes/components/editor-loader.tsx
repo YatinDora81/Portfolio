@@ -1,14 +1,8 @@
 "use client";
 
 import { Suspense, type ReactNode } from "react";
-import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import type { AnswerEditorProps } from "./answer-editor";
-
-const AnswerEditor = dynamic(() => import("./answer-editor"), {
-  ssr: false,
-  loading: () => <p className="nt-hint">Opening the editor…</p>,
-});
+import AnswerEditor, { type AnswerEditorProps } from "./answer-editor";
 
 interface EditorLoaderProps extends AnswerEditorProps {
   children: ReactNode;
@@ -22,6 +16,10 @@ function Gate({ children, ...props }: EditorLoaderProps) {
   );
 }
 
+/**
+ * Static import — dynamic() left Firefox/Edge stuck on “Opening the editor…”
+ * after a hard reload under parallel e2e load.
+ */
 export function EditorLoader({ children, ...props }: EditorLoaderProps) {
   return (
     <Suspense fallback={children}>

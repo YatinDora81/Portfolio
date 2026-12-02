@@ -37,7 +37,10 @@
     "E2E_ADMIN_EMAIL",
     "E2E_ADMIN_PASSWORD",
     "E2E_PORT",
-    "E2E_SKIP_BUILD"
+    "E2E_SKIP_BUILD",
+    "E2E_SUITE",
+    "E2E_WORKERS",
+    "E2E_RETRIES"
   ],
   "tasks": {
     "db:generate": {

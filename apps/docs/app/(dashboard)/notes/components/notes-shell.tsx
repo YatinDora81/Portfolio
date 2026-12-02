@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { VaultPayload } from "@/lib/notes/vault-view";
 import { NotesTreeProvider } from "../tree-provider";
@@ -31,18 +31,19 @@ export function NotesShell({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const [vaultKey, setVaultKey] = useState(0);
   const initialNodes = useMemo(() => toTreeNodes(payload), [payload]);
 
+  // Soft refresh only — do not remount the tree/drawer. Remounting detached the
+  // toolbar mid-click (Playwright then retried against a closed mobile drawer).
+  // NotesTreeProvider already reseeds from `initialNodes` when payload updates.
   const reloadVault = useCallback(() => {
-    setVaultKey((k) => k + 1);
     router.refresh();
   }, [router]);
 
   return (
-    <NotesTreeProvider key={vaultKey} initialNodes={initialNodes}>
-      <VaultProvider payload={payload} onReloadVault={reloadVault}>
-        <TreeDrawerProvider>
+    <TreeDrawerProvider>
+      <NotesTreeProvider initialNodes={initialNodes}>
+        <VaultProvider payload={payload} onReloadVault={reloadVault}>
           <div className="nt">
             <TreeVeil />
             <NoteTree />
@@ -52,8 +53,8 @@ export function NotesShell({
               <NotePaneShell>{children}</NotePaneShell>
             </div>
           </div>
-        </TreeDrawerProvider>
-      </VaultProvider>
-    </NotesTreeProvider>
+        </VaultProvider>
+      </NotesTreeProvider>
+    </TreeDrawerProvider>
   );
 }

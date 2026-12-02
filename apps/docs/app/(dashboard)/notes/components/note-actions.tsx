@@ -154,7 +154,7 @@ export function NoteActions({
           {children}
           {folder ? null : (
             <>
-              <NoteLink className="btn" href={`${href}?edit=1`}>
+              <NoteLink className="btn" href={`${href}?edit=1`} data-testid="notes-edit-answer">
                 <IconPencil size={13} stroke={1.7} /> Edit
               </NoteLink>
               <Link className="btn" href="/notes/revise">
@@ -173,7 +173,13 @@ export function NoteActions({
             <IconCursorText size={13} stroke={1.7} /> Rename
           </button>
           {folder ? null : (
-            <button className="btn" type="button" disabled={pending} onClick={duplicate}>
+            <button
+              className="btn"
+              type="button"
+              data-testid="notes-duplicate-answer"
+              disabled={pending}
+              onClick={duplicate}
+            >
               <IconCopy size={13} stroke={1.7} /> Duplicate
             </button>
           )}
