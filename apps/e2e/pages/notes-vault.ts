@@ -28,6 +28,29 @@ export class NotesVaultPage {
   }
 
   /**
+   * Notes routes default the admin nav to a 58px rail. Hover expands it over the
+   * vault tree; Playwright's pointer path often triggers that and then fails
+   * clicks on New question / folder. Pin the full sidebar when the control is
+   * available (desktop only — the rail button is hidden under 960px).
+   */
+  async ensureAdminSidebarPinned(): Promise<void> {
+    const pin = this.page.getByRole("button", { name: "Pin sidebar open", exact: true });
+    if (!(await pin.isVisible().catch(() => false))) return;
+    await pin.click();
+    await expect(
+      this.page.getByRole("button", { name: "Collapse sidebar", exact: true }),
+    ).toBeVisible();
+    // Park the pointer off the nav so a leftover :hover flyout collapses.
+    await this.page.locator("#content").hover({ position: { x: 24, y: 24 } }).catch(() => undefined);
+  }
+
+  /** Vault chrome clicks that sit beside the admin rail — force avoids hover intercepts. */
+  async clickVaultToolbar(testId: string): Promise<void> {
+    await this.ensureAdminSidebarPinned();
+    await this.page.getByTestId(testId).click({ force: true });
+  }
+
+  /**
    * On narrow viewports the tree lives in a closed drawer.
    * Pathname changes close the drawer — wait for URL settle before calling.
    */
@@ -36,12 +59,14 @@ export class NotesVaultPage {
     const openDrawer = this.page.getByTestId(id.openDrawer);
     const reload = this.page.getByTestId(id.reloadVault);
 
+    await this.ensureAdminSidebarPinned();
+
     await expect
       .poll(
         async () => {
           if (await reload.isVisible().catch(() => false)) return true;
           if (await openDrawer.isVisible().catch(() => false)) {
-            await openDrawer.click();
+            await openDrawer.click({ force: true });
           }
           return (await reload.isVisible().catch(() => false)) &&
             (await tree.isVisible().catch(() => false));
@@ -76,9 +101,8 @@ export class NotesVaultPage {
   /** Soft refresh via the vault “Reload” control (keeps client shell). */
   async reloadVaultFromToolbar(): Promise<void> {
     await this.ensureVaultPanelOpen();
-    const reload = this.page.getByTestId(id.reloadVault);
     // force: tip/hover + mobile drawer remounts used to leave the control “not stable”.
-    await reload.click({ force: true });
+    await this.clickVaultToolbar(id.reloadVault);
     await this.ensureVaultPanelOpen();
   }
 
@@ -91,7 +115,7 @@ export class NotesVaultPage {
   /** Creates a top-level folder and waits until the optimistic row is committed. */
   async createRootFolder(title: string): Promise<Locator> {
     await this.ensureVaultPanelOpen();
-    await this.page.getByTestId(id.newFolder).click();
+    await this.clickVaultToolbar(id.newFolder);
     await this.submitInlineTitle(title);
     // Create navigates → mobile drawer closes on pathname. Wait for that first.
     await expect(this.page).toHaveURL(new RegExp(`/notes/${notePathSlug(title)}(?:/)?(?:\\?.*)?$`));
@@ -105,7 +129,7 @@ export class NotesVaultPage {
   /** Creates a top-level question (note) under the vault root. */
   async createRootQuestion(title: string): Promise<Locator> {
     await this.ensureVaultPanelOpen();
-    await this.page.getByTestId(id.newQuestion).click();
+    await this.clickVaultToolbar(id.newQuestion);
     await this.submitInlineTitle(title);
     await expect(this.page).toHaveURL(new RegExp(`/notes/${notePathSlug(title)}(?:/)?(?:\\?.*)?$`));
     await this.ensureVaultPanelOpen();
