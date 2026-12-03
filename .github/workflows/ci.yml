@@ -94,7 +94,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('apps/e2e/package.json') }}-chromium
+          # Include distro — WebKit binaries are OS-bound (ICU .so major).
+          key: playwright-ubuntu-24.04-${{ hashFiles('apps/e2e/package.json') }}-chromium
       - name: Install Chromium
         run: bunx playwright install --with-deps chromium
         working-directory: apps/e2e
@@ -157,9 +158,26 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('apps/e2e/package.json') }}-all
+          # Include distro — a Linux cache from ubuntu-latest (26.04) restored
+          # WebKit needing libicudata.so.78 onto 24.04 and killed every iPhone project.
+          key: playwright-ubuntu-24.04-${{ hashFiles('apps/e2e/package.json') }}-all
       - name: Install Playwright browsers
-        run: bunx playwright install --with-deps chromium firefox webkit
+        run: |
+          # Drop any restored browser that targets another Ubuntu ICU major.
+          if [ -d "$HOME/.cache/ms-playwright" ]; then
+            for wk in "$HOME"/.cache/ms-playwright/webkit-*; do
+              [ -d "$wk" ] || continue
+              if ! find "$wk" -name MiniBrowser -print -quit | grep -q .; then
+                continue
+              fi
+              mb=$(find "$wk" -name MiniBrowser -print -quit)
+              if ldd "$mb" 2>/dev/null | grep -q 'libicudata\.so\.78 => not found'; then
+                echo "Removing stale WebKit for another Ubuntu: $wk"
+                rm -rf "$wk"
+              fi
+            done
+          fi
+          bunx playwright install --with-deps chromium firefox webkit
         working-directory: apps/e2e
       - name: Run ${{ matrix.suite }} e2e
         run: bun run e2e
