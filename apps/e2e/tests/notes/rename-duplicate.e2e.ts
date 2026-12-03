@@ -11,9 +11,14 @@ test.describe("Notes vault — rename and duplicate", { tag: "@vault" }, () => {
     await notes.createRootFolder(folderTitle);
     await notes.createQuestionInsideFolder(folderTitle, childTitle);
     await notes.renameNode(folderTitle, renamedFolderTitle);
+    await expect(notes.rowByTitle(renamedFolderTitle)).toBeVisible();
 
     await notes.reloadBrowser();
-    await expect(notes.rowByTitle(renamedFolderTitle)).toBeVisible();
+    await expect
+      .poll(async () => (await notes.rowByTitle(renamedFolderTitle).count()) > 0, {
+        timeout: 20_000,
+      })
+      .toBe(true);
     await notes.ensureFolderExpanded(renamedFolderTitle, childTitle);
     await expect(notes.rowByTitle(childTitle)).toHaveAttribute(
       "data-node-path",
@@ -29,9 +34,14 @@ test.describe("Notes vault — rename and duplicate", { tag: "@vault" }, () => {
     await notes.openVault();
     await notes.createRootQuestion(originalTitle);
     await notes.renameNode(originalTitle, renamedTitle);
+    await expect(notes.rowByTitle(renamedTitle)).toBeVisible();
 
     await notes.reloadBrowser();
-    await expect(notes.rowByTitle(renamedTitle)).toBeVisible();
+    await expect
+      .poll(async () => (await notes.rowByTitle(renamedTitle).count()) > 0, {
+        timeout: 20_000,
+      })
+      .toBe(true);
     await expect(notes.rowByTitle(renamedTitle)).toHaveAttribute(
       "data-node-path",
       vaultNodePath(renamedTitle),

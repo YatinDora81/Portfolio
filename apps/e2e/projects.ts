@@ -66,6 +66,12 @@ export function targetsForSuite(suite: Suite): BrowserTarget[] {
     case "smoke":
       return DESKTOP.filter((t) => t.name === "chromium");
     case "desktop":
+      // CI: the three engines. Edge/HiDPI are Chromium skins — local `desktop` keeps them.
+      if (process.env.CI) {
+        return DESKTOP.filter((t) =>
+          t.name === "chromium" || t.name === "firefox" || t.name === "webkit",
+        );
+      }
       return DESKTOP;
     case "mobile":
       return MOBILE;

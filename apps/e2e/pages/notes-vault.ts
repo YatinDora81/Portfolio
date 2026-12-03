@@ -393,6 +393,27 @@ export class NotesVaultPage {
       );
   }
 
+  /** Immediate child titles of a folder, in DOM order (isolates reorder from other roots). */
+  async childRowTitles(parentTitle: string): Promise<string[]> {
+    await this.ensureVaultPanelOpen();
+    const parentPath = await this.rowByTitle(parentTitle).getAttribute("data-node-path");
+    expect(parentPath, `expected path on “${parentTitle}”`).toBeTruthy();
+    return this.page.getByTestId(id.row).evaluateAll((nodes, parent) => {
+      const prefix = `${parent}/`;
+      const childDepth = parent.split("/").filter(Boolean).length + 1;
+      return nodes
+        .map((n) => ({
+          path: n.getAttribute("data-node-path") ?? "",
+          title: n.getAttribute("data-node-title") ?? "",
+        }))
+        .filter((n) => {
+          if (!n.path.startsWith(prefix)) return false;
+          return n.path.split("/").filter(Boolean).length === childDepth;
+        })
+        .map((n) => n.title);
+    }, parentPath!);
+  }
+
   async emptyTrash(): Promise<void> {
     await this.openTrashView();
     await this.page.getByTestId(id.trashEmptyAll).click();
@@ -457,23 +478,16 @@ export class NotesVaultPage {
         ? current.toLowerCase().includes(label.toLowerCase())
         : label.test(current);
 
-    await expect
-      .poll(
-        async () => {
-          const current = (await btn.getAttribute("aria-label")) ?? "";
-          if (matches(current)) return true;
-          await btn.click();
-          // Wait for the in-flight setConfidence before the next click.
-          await expect(btn).not.toBeDisabled({ timeout: 10_000 });
-          return false;
-        },
-        { timeout: 20_000 },
-      )
-      .toBe(true);
+    for (let i = 0; i < 8; i++) {
+      const current = (await btn.getAttribute("aria-label")) ?? "";
+      if (matches(current)) break;
+      await btn.click();
+      // Wait until the optimistic label advances (or the server round-trip ends).
+      await expect(btn).not.toHaveAttribute("aria-label", current, { timeout: 10_000 });
+    }
 
-    // Ratings are optimistic — give the last server write a moment to settle.
     await expect(btn).toHaveAttribute("aria-label", label);
-    await this.page.waitForLoadState("networkidle").catch(() => undefined);
+    await expect(btn).not.toBeDisabled({ timeout: 10_000 });
   }
 
   /** Dialog titles are `.modal-t` divs, not headings. */
