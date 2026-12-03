@@ -28,7 +28,7 @@ setup("authenticate as the seeded e2e admin and save storage state", async ({ pa
   // Notes defaults the nav to a hover-expand rail that covers the vault tree in
   // Playwright. Pin the full sidebar for the whole suite (`cr_rail=0`).
   await page.context().addCookies([
-    { name: "cr_rail", value: "0", url: baseURL, path: "/" },
+    { name: "cr_rail", value: "0", url: baseURL },
   ]);
 
   await page.context().storageState({ path: AUTH_STATE });
