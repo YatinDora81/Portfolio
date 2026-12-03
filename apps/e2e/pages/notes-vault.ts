@@ -28,25 +28,10 @@ export class NotesVaultPage {
   }
 
   /**
-   * Notes routes default the admin nav to a 58px rail. Hover expands it over the
-   * vault tree; Playwright's pointer path often triggers that and then fails
-   * clicks on New question / folder. Pin the full sidebar when the control is
-   * available (desktop only — the rail button is hidden under 960px).
+   * Vault chrome beside the admin nav. Prefer force clicks — even with
+   * `cr_rail=0` from auth setup, tip/hover + drawer remounts can flake stability.
    */
-  async ensureAdminSidebarPinned(): Promise<void> {
-    const pin = this.page.getByRole("button", { name: "Pin sidebar open", exact: true });
-    if (!(await pin.isVisible().catch(() => false))) return;
-    await pin.click();
-    await expect(
-      this.page.getByRole("button", { name: "Collapse sidebar", exact: true }),
-    ).toBeVisible();
-    // Park the pointer off the nav so a leftover :hover flyout collapses.
-    await this.page.locator("#content").hover({ position: { x: 24, y: 24 } }).catch(() => undefined);
-  }
-
-  /** Vault chrome clicks that sit beside the admin rail — force avoids hover intercepts. */
   async clickVaultToolbar(testId: string): Promise<void> {
-    await this.ensureAdminSidebarPinned();
     await this.page.getByTestId(testId).click({ force: true });
   }
 
@@ -58,8 +43,6 @@ export class NotesVaultPage {
     const tree = this.tree();
     const openDrawer = this.page.getByTestId(id.openDrawer);
     const reload = this.page.getByTestId(id.reloadVault);
-
-    await this.ensureAdminSidebarPinned();
 
     await expect
       .poll(
