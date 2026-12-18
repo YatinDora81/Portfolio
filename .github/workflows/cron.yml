@@ -2,7 +2,8 @@ name: Background jobs
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # Every 2 hours — free GH Actions / quiet deploy; not traffic-sensitive enough for */15.
+    - cron: "0 */2 * * *"
   workflow_dispatch:
 
 permissions: {}
