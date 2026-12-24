@@ -43,7 +43,7 @@ function ThemeButton() {
     toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   };
   return (
-    <button type="button" onClick={onClick} data-theme-toggle="" className={`${ICON_BTN} tt`} aria-label="Toggle theme">
+    <button type="button" onClick={onClick} data-theme-toggle="" data-testid="theme-toggle" className={`${ICON_BTN} tt`} aria-label="Toggle theme">
       <span className="tt-moon" aria-hidden="true"><MoonIcon /></span>
       <span className="tt-sun" aria-hidden="true"><SunIcon /></span>
     </button>

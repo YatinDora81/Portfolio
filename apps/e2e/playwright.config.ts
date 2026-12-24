@@ -66,7 +66,7 @@ export default defineConfig({
   webServer: [
     {
       // Always a production build of the admin, started with the E2E environment.
-      command: process.env.E2E_SKIP_BUILD ? startDocs : `bun run build && ${startDocs}`,
+      command: process.env.E2E_SKIP_BUILD ? startDocs : `rm -rf .next/cache && bun run build && ${startDocs}`,
       cwd: resolve(repoRoot, "apps/docs"),
       url: `${baseURL}/login`,
       env: serverEnv,
@@ -77,7 +77,7 @@ export default defineConfig({
       stderr: "pipe",
     },
     {
-      command: process.env.E2E_SKIP_BUILD ? startWeb : `bun run build && ${startWeb}`,
+      command: process.env.E2E_SKIP_BUILD ? startWeb : `rm -rf .next/cache && bun run build && ${startWeb}`,
       cwd: resolve(repoRoot, "apps/web"),
       url: `${webBaseURL}/`,
       env: webServerEnv,

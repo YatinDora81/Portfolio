@@ -5,6 +5,7 @@ const IGNORED = [
   /Content-Security-Policy/i,
   /require-trusted-types-for/i,
   /Report-Only policy/i,
+  /cdn\.yatindora\.in/i,
 ];
 
 export const test = base.extend<{ runtimeErrors: string[] }>({

@@ -56,7 +56,7 @@ export default function HydrateWhenVisible({
 
   return (
     // stamped here too, so a soft-nav mount never suspends
-    <div id={id} data-hydrated="">
+    <div id={id} data-hwv="" data-hydrated="">
       {children}
       <Hydrated id={id} />
     </div>
@@ -66,6 +66,7 @@ export default function HydrateWhenVisible({
 function Hydrated({ id }: { id: string }) {
   useEffect(() => {
     pending.delete(id);
+    document.getElementById(id)?.setAttribute(HYDRATED, "");
   }, [id]);
   return null;
 }
