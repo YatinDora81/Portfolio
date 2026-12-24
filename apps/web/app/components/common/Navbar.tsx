@@ -108,7 +108,7 @@ export default function Navbar({ logo, sections }: NavbarProps) {
 
           <MobileNavMenu id={MOBILE_MENU_ID} isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)}>
             {navItems.map((item, idx) => (
-              <a key={`mobile-link-${idx}`} href={item.link} onClick={() => setIsMobileMenuOpen(false)} className="relative text-secondary-ink">
+              <a key={`mobile-link-${idx}`} href={item.link} data-testid={`nav-link-${item.key}`} onClick={() => setIsMobileMenuOpen(false)} className="relative text-secondary-ink">
                 <span className="block">{item.name}</span>
               </a>
             ))}

@@ -142,6 +142,7 @@ export const NavItems = ({ items, className, onItemClick }: NavItemsProps) => {
           className="relative px-4 py-2 text-secondary-ink"
           key={`link-${idx}`}
           href={item.link}
+          data-testid={`nav-link-${item.link.replace(/^#/, "")}`}
         >
           <span className="relative z-20">{item.name}</span>
         </a>
@@ -214,6 +215,7 @@ export const MobileNavToggle = ({
     <button
       type="button"
       onClick={onClick}
+      data-testid="nav-menu-button"
       aria-label={isOpen ? 'Close menu' : 'Open menu'}
       aria-expanded={isOpen}
       className="relative z-20 -m-2 flex items-center justify-center p-2 text-black dark:text-white"

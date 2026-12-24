@@ -19,6 +19,7 @@ import ThoughtOfTheDay from './components/landing/ThoughtOfTheDay';
 import Contact from './components/landing/Contact';
 import Footer from './components/common/Footer';
 import HydrateWhenVisible from './components/common/HydrateWhenVisible';
+import { SectionSizeWarmup } from './components/common/SectionSizeWarmup';
 import Background from './components/common/Background';
 import {
   getHeroData,
@@ -173,6 +174,7 @@ export default async function Home() {
       <div className="min-h-screen bg-background text-foreground">
         <Background />
         <div className="relative z-[2]">
+          <SectionSizeWarmup />
           <Navbar logo={siteConfig.navbarLogo} sections={show} />
           <CommandMenu
             sections={show}

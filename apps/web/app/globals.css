@@ -174,16 +174,28 @@
 .animate-delay-6 { animation-delay: 0.36s; }
 
 .cv-auto,
+#about,
 #skills,
 #experience,
 #projects,
 #blogs,
 #contact {
   content-visibility: auto;
-  contain-intrinsic-size: auto 600px;
+  display: flow-root;
+  scroll-margin-top: 4.5rem;
 }
 
-#contact { contain-intrinsic-size: auto 1480px; }
+#about,
+.cv-auto { contain-intrinsic-block-size: auto var(--cv-about, 900px); }
+#skills { contain-intrinsic-block-size: auto var(--cv-skills, 900px); }
+#experience { contain-intrinsic-block-size: auto var(--cv-experience, 900px); }
+#projects { contain-intrinsic-block-size: auto var(--cv-projects, 1200px); }
+#blogs { contain-intrinsic-block-size: auto var(--cv-blogs, 700px); }
+#contact { contain-intrinsic-block-size: auto var(--cv-contact, 1480px); }
+
+html[data-cv="measure"] :is(#about, #skills, #experience, #projects, #blogs, #contact) {
+  content-visibility: visible;
+}
 
 .bg-beams path {
   stroke-dasharray: 0.22 1.78; /* one dash, then a long gap before the next */
