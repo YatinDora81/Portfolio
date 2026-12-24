@@ -59,6 +59,8 @@ export function parseSuite(raw = process.env.E2E_SUITE): Suite {
 
 export const databaseUrl = required("E2E_DATABASE_URL");
 assertThrowawayDatabase(databaseUrl);
+process.env.DATABASE_URL = databaseUrl;
+process.env.DIRECT_URL = "";
 
 export const adminEmail = required("E2E_ADMIN_EMAIL");
 export const adminPassword = required("E2E_ADMIN_PASSWORD");

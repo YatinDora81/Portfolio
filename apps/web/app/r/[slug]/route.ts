@@ -1,12 +1,31 @@
 import { after } from "next/server";
+import { unstable_cache } from "next/cache";
 import { prisma } from "db";
 import { computeVisitorHash, getDailySalt } from "db/analytics-salt";
 import { normalizeHost } from "@repo/shared/attribution";
 import { logger } from "@repo/shared/logger";
 import { extractGeo, extractIp, isBot, parseDevice } from "@repo/shared/request-facts";
 import { isValidSlug, safeDestination } from "@repo/shared/slug";
+import { tags } from "@repo/shared/tags";
 
 export const dynamic = "force-dynamic";
+
+class LinkMissing extends Error {}
+
+function readLink(slug: string) {
+  return unstable_cache(
+    async () => {
+      const link = await prisma.trackedLink.findUnique({
+        where: { slug },
+        select: { id: true, destination: true, active: true },
+      });
+      if (!link) throw new LinkMissing();
+      return link;
+    },
+    ["tracked-link", slug],
+    { tags: [tags.trackedLink(slug)], revalidate: 86400 },
+  )();
+}
 
 function bounce(target: string, base: string): Response {
   return new Response(null, {
@@ -25,9 +44,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     const { slug } = await params;
     if (!isValidSlug(slug)) return bounce("/", base);
 
-    const link = await prisma.trackedLink.findUnique({
-      where: { slug },
-      select: { id: true, destination: true, active: true },
+    const link = await readLink(slug).catch((error: unknown) => {
+      if (error instanceof LinkMissing) return null;
+      throw error;
     });
     if (!link || !link.active) return bounce("/", base);
 

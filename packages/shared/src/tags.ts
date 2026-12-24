@@ -1,6 +1,7 @@
 export const tags = {
   blog: (slug: string) => `blog:${slug}`,
   blogIndex: () => "blogs",
+  trackedLink: (slug: string) => `link:${slug}`,
   project: (id: string) => `project:${id}`,
   projectIndex: () => "projects",
   siteConfig: () => "site-config",

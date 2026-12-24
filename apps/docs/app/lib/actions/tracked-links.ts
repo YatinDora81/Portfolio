@@ -9,6 +9,8 @@ import { CHANNELS } from "@repo/shared/attribution";
 import { logger } from "@repo/shared/logger";
 import { generateSlug, safeDestination } from "@repo/shared/slug";
 import { fullUrl, qrDataUrl, shortUrl } from "@/lib/tracked-links";
+import { revalidate } from "@/lib/revalidation";
+import { tags } from "@repo/shared/tags";
 
 const SLUG_ATTEMPTS = 5;
 
@@ -100,6 +102,13 @@ export async function createTrackedLink(input: {
       });
 
       revalidatePath("/tracked-links");
+      await revalidate({
+        tags: [tags.trackedLink(row.slug)],
+        trigger: "CONTENT_SAVE",
+        entityType: "TrackedLink",
+        entityId: row.id,
+        actorId: admin.id,
+      });
 
       return { ok: true, link: await decorate(row) };
     } catch (e) {
@@ -125,6 +134,12 @@ export async function setTrackedLinkActive(
   const parsed = z.object({ id: z.string().uuid(), active: z.boolean() }).safeParse({ id, active });
   if (!parsed.success) return { ok: false, error: "That is not a link this server knows." };
 
+  const existing = await prisma.trackedLink.findUnique({
+    where: { id: parsed.data.id },
+    select: { slug: true },
+  });
+  if (!existing) return { ok: false, error: "That link no longer exists." };
+
   const { count } = await prisma.trackedLink.updateMany({
     where: { id: parsed.data.id },
     data: { active: parsed.data.active },
@@ -133,6 +148,13 @@ export async function setTrackedLinkActive(
 
   revalidatePath("/tracked-links");
   revalidatePath(`/tracked-links/${parsed.data.id}`);
+  await revalidate({
+    tags: [tags.trackedLink(existing.slug)],
+    trigger: "CONTENT_SAVE",
+    entityType: "TrackedLink",
+    entityId: parsed.data.id,
+    actorId: admin.id,
+  });
   return { ok: true };
 }
 
