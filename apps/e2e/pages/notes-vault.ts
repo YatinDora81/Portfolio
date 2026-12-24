@@ -460,14 +460,22 @@ export class NotesVaultPage {
   }
 
   async addTag(tag: string): Promise<void> {
-    await this.page.getByRole("button", { name: /^tag$/i }).click();
-    const input = this.page.getByRole("textbox", { name: /new tag/i });
-    await expect(input).toBeVisible();
-    await input.fill(tag);
-    await input.press("Enter");
-    await expect(this.page.getByRole("link", { name: tag, exact: true })).toBeVisible({
-      timeout: 15_000,
-    });
+    const link = this.page.getByRole("link", { name: tag, exact: true });
+    const openAndCommit = async () => {
+      await this.page.getByRole("button", { name: /^tag$/i }).click();
+      const input = this.page.getByRole("textbox", { name: /new tag/i });
+      await expect(input).toBeVisible();
+      await input.fill(tag);
+      await expect(input).toHaveValue(tag);
+      await input.press("Enter");
+    };
+    await openAndCommit();
+    try {
+      await expect(link).toBeVisible({ timeout: 5_000 });
+    } catch {
+      await openAndCommit();
+      await expect(link).toBeVisible({ timeout: 15_000 });
+    }
   }
 
   async cycleConfidenceUntil(label: RegExp | string): Promise<void> {

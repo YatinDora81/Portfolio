@@ -54,6 +54,33 @@ const FLOOR_MS = 950;
 
 const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
+// WebKit reports a cancelled fetch() as a pageerror on reload; XHR does not.
+function readFormToken(): Promise<string | null> {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/contact/token');
+    xhr.onload = () => {
+      if (xhr.status < 200 || xhr.status >= 300) {
+        resolve(null);
+        return;
+      }
+      try {
+        const body: unknown = JSON.parse(xhr.responseText);
+        if (body && typeof body === 'object' && 'token' in body && typeof body.token === 'string') {
+          resolve(body.token);
+          return;
+        }
+      } catch {
+        // fall through
+      }
+      resolve(null);
+    };
+    xhr.onerror = () => resolve(null);
+    xhr.onabort = () => resolve(null);
+    xhr.send();
+  });
+}
+
 function stamp() {
   const now = new Date();
   const hm = { hour12: false, hour: '2-digit', minute: '2-digit' } as const;
@@ -151,6 +178,7 @@ function Composer({
   const [say, setSay] = useState({ n: 0, text: '' });
   const [sends, setSends] = useState(0);
   const [formToken, setFormToken] = useState<string | null>(null);
+  const tokenFetchedAt = useRef(0);
 
   const formRef = useRef<HTMLFormElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -203,20 +231,33 @@ function Composer({
   }, [sends, refit]);
 
   useEffect(() => {
-    const ac = new AbortController();
-    (async () => {
-      try {
-        const res = await fetch('/api/contact/token', { signal: ac.signal });
-        if (!res.ok) return;
-        const body: unknown = await res.json();
-        if (body && typeof body === 'object' && 'token' in body && typeof body.token === 'string') {
-          setFormToken(body.token);
-        }
-      } catch {
-        // no token; the form still submits without one
-      }
-    })();
-    return () => ac.abort();
+    let live = true;
+    let seq = 0;
+    const loadToken = async () => {
+      const id = ++seq;
+      const token = await readFormToken();
+      if (!live || id !== seq || !token) return;
+      setFormToken(token);
+      tokenFetchedAt.current = Date.now();
+    };
+    void loadToken();
+
+    const refreshIfStale = () => {
+      if (!tokenFetchedAt.current) return;
+      if (Date.now() - tokenFetchedAt.current < 90 * 60 * 1000) return;
+      void loadToken();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshIfStale();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    const form = formRef.current;
+    form?.addEventListener('focusin', refreshIfStale);
+    return () => {
+      live = false;
+      document.removeEventListener('visibilitychange', onVisible);
+      form?.removeEventListener('focusin', refreshIfStale);
+    };
   }, []);
 
   useEffect(() => {
@@ -461,6 +502,7 @@ function Composer({
           <input
             id={nameId}
             ref={nameRef}
+            data-testid="contact-name"
             name="name"
             type="text"
             autoComplete="name"
@@ -484,6 +526,7 @@ function Composer({
             <button
               type="button"
               className="pk"
+              data-testid="contact-purpose"
               ref={pkRef}
               aria-expanded={railOpen}
               aria-controls={railId}
@@ -504,6 +547,7 @@ function Composer({
           <textarea
             id={msgId}
             ref={msgRef}
+            data-testid="contact-message"
             name="message"
             rows={1}
             maxLength={MAX_MESSAGE}
@@ -533,6 +577,7 @@ function Composer({
           <input
             id={emailId}
             ref={emailRef}
+            data-testid="contact-email"
             name="email"
             type="email"
             autoComplete="email"
@@ -598,7 +643,7 @@ function Composer({
         <span className="tx-note">{note}</span>
         <span className="tx-spacer" />
 
-        <button className="tx-btn" type="submit" aria-disabled={sending}>
+        <button className="tx-btn" type="submit" data-testid="contact-submit" aria-disabled={sending}>
           <span className="btnwave" aria-hidden="true">
             <i />
             <i />
@@ -612,7 +657,7 @@ function Composer({
         </button>
       </div>
 
-      <p className="ack" role="status" aria-live="polite">
+      <p className="ack" role="status" aria-live="polite" data-testid={say.text.startsWith('ACK 202') ? 'contact-success' : undefined}>
         <span ref={ackRef} aria-hidden="true" />
         {say.text ? (
           <span className="sr-only" key={say.n}>

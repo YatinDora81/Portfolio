@@ -36,6 +36,8 @@ await prisma.adminUser.upsert({
 });
 
 const removed = await prisma.noteNode.deleteMany({ where: { title: { startsWith: "E2E " } } });
+await prisma.rateLimitBucket.deleteMany();
+await prisma.contactMessage.deleteMany({ where: { email: { startsWith: "e2e-" } } });
 console.log(`e2e:seed done. Removed ${removed.count} old E2E notes.`);
 
 await prisma.$disconnect();
