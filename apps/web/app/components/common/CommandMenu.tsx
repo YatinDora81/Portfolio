@@ -247,7 +247,7 @@ export default function CommandMenu({ sections, contactEmail, resumeUrl, builds 
   const activeCmd = shown[selected];
 
   return (
-    <div className="cmdk" role="dialog" aria-modal="true" aria-label="Command menu">
+    <div className="cmdk" role="dialog" aria-modal="true" aria-label="Command menu" data-testid="command-menu">
       <div className="cmdk-veil" onClick={close} />
       <div className="cmdk-box">
         <div className="cmdk-row">

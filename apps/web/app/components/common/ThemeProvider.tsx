@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
+import { readStorage, writeStorage } from '@/lib/safe-storage';
 
 type Theme = 'light' | 'dark';
 export interface SweepOrigin { x: number; y: number }
@@ -22,7 +23,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const root = document.documentElement;
-    const stored = localStorage.getItem('theme') as Theme | null;
+    const stored = readStorage('local', 'theme') as Theme | null;
     const resolved: Theme =
       stored ??
       (root.classList.contains('dark')
@@ -48,7 +49,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (!ready) return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const follow = (e: MediaQueryListEvent) => {
-      if (localStorage.getItem('theme')) return;
+      if (readStorage('local', 'theme')) return;
       setTheme(e.matches ? 'dark' : 'light');
     };
     mq.addEventListener('change', follow);
@@ -62,7 +63,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const root = document.documentElement;
       root.classList.remove('light', 'dark');
       root.classList.add(next);
-      localStorage.setItem('theme', next);
+      writeStorage('local', 'theme', next);
       setTheme(next);
     };
 

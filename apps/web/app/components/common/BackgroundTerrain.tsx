@@ -150,6 +150,7 @@ export default function BackgroundTerrain({
       )}
 
       <div
+        data-testid="terrain-layer"
         className="pointer-events-none fixed inset-0 z-[1]"
         style={{
           backgroundColor: `color-mix(in srgb, var(--background) ${Math.round(veil * 100)}%, transparent)`,

@@ -81,7 +81,8 @@ export default async function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `(function() {
-              var theme = localStorage.getItem('theme');
+              var theme = null;
+              try { theme = localStorage.getItem('theme'); } catch (e) {}
               if (!theme) {
                 theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
               }
