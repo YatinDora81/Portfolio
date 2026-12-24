@@ -21,7 +21,7 @@
     "@repo/eslint-config": "workspace:*",
     "@types/node": "^22.20.5",
     "@types/pg": "^8.18.0",
-    "dotenv": "^17.4.2",
+    "dotenv": "^18.0.10",
     "pg": "^8.20.0",
     "eslint": "^9.39.5",
     "typescript": "5.9.3"
