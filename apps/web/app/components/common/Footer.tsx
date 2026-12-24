@@ -10,13 +10,24 @@ interface SocialLink {
   detail: string | null;
 }
 
+function fitWordmark(wrap: HTMLElement) {
+  const sample = wrap.querySelector<HTMLElement>('.yfw-name');
+  if (!sample) return;
+  wrap.style.fontSize = '100px';
+  const range = document.createRange();
+  range.selectNodeContents(sample);
+  const width = range.getBoundingClientRect().width;
+  if (!width) return;
+  const pad = parseFloat(getComputedStyle(wrap).paddingLeft) + parseFloat(getComputedStyle(wrap).paddingRight);
+  const available = Math.max(0, wrap.clientWidth - pad);
+  wrap.style.fontSize = `${Math.max(48, Math.min(220, (available * 96) / width))}px`;
+}
+
 function NameMark({
   text,
-  gradientId,
   className,
 }: {
   text: string;
-  gradientId: string;
   className?: string;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -24,30 +35,21 @@ function NameMark({
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
+    const fit = () => fitWordmark(el);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    document.fonts?.ready.then(fit);
     const io = new IntersectionObserver(
       (entries) => el.classList.toggle('in', entries.some((e) => e.isIntersecting)),
       { rootMargin: '200px 0px' },
     );
     io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  const effLen = [...text].reduce((a, ch) => a + (ch === ' ' ? 0.5 : 1), 0);
-  const fs = Math.max(54, Math.min(100, Math.round(665 / Math.max(effLen, 1))));
-  const capH = fs * 0.727;
-  const y = Math.round(5 + capH);
-  const vbH = Math.round(5 + capH * 0.77); // bottom crop, 77% of cap height visible
-
-  const textProps = {
-    x: 200,
-    y,
-    textAnchor: 'middle',
-    textLength: 392,
-    lengthAdjust: 'spacingAndGlyphs',
-    fontSize: fs,
-    fontWeight: 900,
-    letterSpacing: '-0.02em',
-  } as const;
+    return () => {
+      ro.disconnect();
+      io.disconnect();
+    };
+  }, [text]);
 
   const onPointer = (e: React.PointerEvent<HTMLDivElement>) => {
     const el = wrapRef.current;
@@ -76,51 +78,19 @@ function NameMark({
         }
       }}
       className={[
-        'yfw-wrap relative mt-8 w-full cursor-pointer select-none text-foreground',
+        'yfw-wrap relative mt-8 w-full cursor-pointer select-none overflow-hidden text-foreground',
         'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground/70',
         className ?? '',
       ].join(' ')}
       style={{ touchAction: 'pan-y' }}
     >
-      <svg
-        viewBox={`0 0 400 ${vbH}`}
-        className="block w-full"
-        role="presentation"
-        focusable="false"
-      >
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="currentColor" stopOpacity="0.55" />
-            <stop offset="0.55" stopColor="currentColor" stopOpacity="0.22" />
-            <stop offset="1" stopColor="currentColor" stopOpacity="0.04" />
-          </linearGradient>
-        </defs>
-        <text {...textProps} fill={`url(#${gradientId})`}>
-          {text}
-        </text>
-      </svg>
-
-      <svg
-        viewBox={`0 0 400 ${vbH}`}
-        className="yfw-sheen pointer-events-none absolute inset-0 block h-full w-full"
-        role="presentation"
-        focusable="false"
-      >
-        <text {...textProps} fill="currentColor" opacity="0.35">
-          {text}
-        </text>
-      </svg>
-
-      <svg
-        viewBox={`0 0 400 ${vbH}`}
-        className="yfw-reveal pointer-events-none absolute inset-0 block h-full w-full"
-        role="presentation"
-        focusable="false"
-      >
-        <text {...textProps} fill="currentColor" opacity="0.9">
-          {text}
-        </text>
-      </svg>
+      <span className="yfw-name">{text}</span>
+      <span className="yfw-sheen" aria-hidden="true">
+        {text}
+      </span>
+      <span className="yfw-reveal" aria-hidden="true">
+        {text}
+      </span>
     </div>
   );
 }
@@ -147,6 +117,29 @@ export default function Footer({
       }}
     >
       <style>{`
+        .yfw-wrap {
+          box-sizing: border-box;
+          padding-inline: max(12px, 2.5vw);
+          font-weight: 900;
+          letter-spacing: -0.02em;
+          line-height: 0.77;
+          text-align: center;
+          -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
+          mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
+        }
+        .yfw-name,
+        .yfw-sheen,
+        .yfw-reveal {
+          display: block;
+          white-space: nowrap;
+        }
+        .yfw-name { opacity: 0.55; }
+        .yfw-sheen,
+        .yfw-reveal {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+        }
         .yfw-reveal {
           opacity: 0;
           transition: opacity .35s ease;
@@ -155,7 +148,7 @@ export default function Footer({
         }
         .yfw-wrap:hover .yfw-reveal, .yfw-wrap:active .yfw-reveal { opacity: 1; }
         .yfw-sheen {
-          opacity: 1;
+          opacity: 0.35;
           transition: opacity .4s ease;
           -webkit-mask-image: linear-gradient(100deg, transparent 32%, #000 50%, transparent 68%);
           mask-image: linear-gradient(100deg, transparent 32%, #000 50%, transparent 68%);
@@ -198,16 +191,8 @@ export default function Footer({
         </p>
       </Container>
 
-      <NameMark
-        text={fullText}
-        gradientId="yfw-fade-lg"
-        className="hidden lg:block"
-      />
-      <NameMark
-        text={shortText}
-        gradientId="yfw-fade-sm"
-        className="lg:hidden"
-      />
+      <NameMark text={fullText} className="hidden lg:block" />
+      <NameMark text={shortText} className="lg:hidden" />
     </footer>
   );
 }
