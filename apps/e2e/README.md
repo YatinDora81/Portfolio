@@ -1,6 +1,6 @@
 # e2e
 
-Production Playwright harness for the admin app (`apps/docs`).
+Production Playwright harness for the admin app (`apps/docs`) and the public site (`apps/web`).
 
 - Throwaway Postgres only (host guard)
 - Production `next build` + `next start` (not `next dev`)
@@ -63,7 +63,7 @@ bun run e2e:report
 | `pages/notes-vault.ts` | `NotesVaultPage` — reusable vault flows |
 | `api/notes-answers.ts` | `saveAnswerViaApi` / `expectAnswerSavedViaApi` |
 | `scripts/preflight.ts` | Fail-fast engine / list check |
-| `scripts/prepare.ts` | `db:push` + `e2e:seed` |
+| `scripts/prepare.ts` | `db:push` + public seed + `e2e:seed` |
 | `tests/fixtures.ts` | `notes` fixture (`NotesVaultPage`) |
 | `tests/notes-harness.e2e.ts` | Cross-device smoke |
 | `tests/notes/*.e2e.ts` | Self-explanatory B3N vault specs |

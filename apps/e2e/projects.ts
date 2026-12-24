@@ -80,15 +80,31 @@ export function targetsForSuite(suite: Suite): BrowserTarget[] {
   }
 }
 
+const NOTES_SPECS = [/tests\/notes\/.*\.e2e\.ts/, /tests\/notes-harness\.e2e\.ts/];
+const PUBLIC_SPECS = /tests\/public\/.*\.e2e\.ts/;
+
 export function browserProjects(
   suite: Suite,
 ): NonNullable<PlaywrightTestConfig["projects"]> {
   return targetsForSuite(suite).map((target) => ({
     name: target.name,
     metadata: { label: target.label, kind: target.kind },
+    testMatch: NOTES_SPECS,
     use: { ...target.device, storageState: AUTH_STATE },
     dependencies: ["setup"],
     // Phones: shell/auth only. Full vault CRUD stays on desktop engines.
     grep: target.kind === "mobile" ? /@shell/ : undefined,
+  }));
+}
+
+export function publicBrowserProjects(
+  suite: Suite,
+  webBaseURL: string,
+): NonNullable<PlaywrightTestConfig["projects"]> {
+  return targetsForSuite(suite).map((target) => ({
+    name: `public-${target.name}`,
+    metadata: { label: target.label, kind: target.kind, app: "web" },
+    testMatch: PUBLIC_SPECS,
+    use: { ...target.device, baseURL: webBaseURL },
   }));
 }

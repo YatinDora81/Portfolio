@@ -42,7 +42,7 @@ function assertThrowawayDatabase(url: string): void {
 
 function assertPort(value: number): number {
   if (!Number.isInteger(value) || value < 1024 || value > 65535) {
-    throw new Error(`E2E_PORT must be an integer between 1024 and 65535 (got ${value}).`);
+    throw new Error(`E2E port must be an integer between 1024 and 65535 (got ${value}).`);
   }
   return value;
 }
@@ -67,7 +67,9 @@ if (adminPassword.length < 16) {
 }
 
 export const port = assertPort(Number(process.env.E2E_PORT ?? "3101"));
+export const webPort = assertPort(Number(process.env.E2E_WEB_PORT ?? "3100"));
 export const baseURL = `http://127.0.0.1:${port}`;
+export const webBaseURL = `http://127.0.0.1:${webPort}`;
 export const suite = parseSuite();
 
 /** Deterministic throwaway secrets for the admin under test — never real production values. */
@@ -110,4 +112,24 @@ export const serverEnv: Record<string, string> = {
   TURNSTILE_SECRET_KEY: "",
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: "",
   NOTIFY_EMAIL_TO: "",
+};
+
+/** Environment for the public site under test. Same throwaway DB and secrets as the admin. */
+export const webServerEnv: Record<string, string> = {
+  NODE_ENV: "production",
+  DATABASE_URL: databaseUrl,
+  DIRECT_URL: "",
+  REVALIDATE_SECRET,
+  PREVIEW_SECRET,
+  CRON_SECRET,
+  CONTACT_FORM_HMAC_SECRET,
+  SMTP_EMAIL: "e2e@example.com",
+  SMTP_PASSWORD: "e2e-only",
+  NEXT_PUBLIC_SITE_URL: webBaseURL,
+  NEXT_PUBLIC_ENABLE_CLARITY: "false",
+  NEXT_PUBLIC_CLARITY_PROJECT_ID: "",
+  TURNSTILE_SECRET_KEY: "",
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "",
+  NOTIFY_EMAIL_TO: "",
+  TRACKING_ENABLED: "false",
 };

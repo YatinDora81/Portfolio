@@ -472,7 +472,7 @@ ANALYZE=true bun run build   # bundle treemaps under apps/web/.next/analyze/
 
 One Playwright run in `apps/e2e` drives a real Chromium through the notes vault: create, rename,
 move, reorder, trash — and reloads after every step so optimistic UI that never reached the server
-fails the test. It also covers answer autosave (Phase 9).
+fails the test. It also covers answer autosave (Phase 9), and opens the built public site.
 
 It needs a **throwaway** Postgres database. The env guard refuses any host that is not localhost
 (or listed in `E2E_ALLOWED_DB_HOSTS`). Never point it at production.

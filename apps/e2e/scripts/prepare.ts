@@ -22,6 +22,12 @@ function run(label: string, command: string, args: string[], cwd: string): void 
   }
 }
 
+function seedEndpoint(url: string): string {
+  return new URL(url.replace(/^postgres(ql)?:\/\//, "https://")).hostname
+    .split(".")[0]!
+    .replace(/-pooler$/, "");
+}
+
 const targets = targetsForSuite(suite);
 console.log(
   `e2e prepare: suite=${suite} → ${targets.length} browser/device project(s): ${targets
@@ -30,6 +36,10 @@ console.log(
 );
 
 run("db:push", "bun", ["run", "db:push"], dbDir);
+run("seed", "bun", ["seed.ts", `--i-am-sure=${seedEndpoint(databaseUrl)}`], dbDir);
+run("flags:seed", "bun", ["run", "flags:seed"], dbDir);
+run("hero:v2", "bun", ["run", "hero:v2"], dbDir);
+run("e2e-publish-public", "bun", ["scripts/e2e-publish-public.ts"], dbDir);
 run("e2e:seed", "bun", ["run", "e2e:seed"], dbDir);
 
 console.log("e2e prepare: ok");

@@ -1,9 +1,10 @@
 import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-import { baseURL, isCI, port, repoRoot, serverEnv, suite } from "./env";
-import { browserProjects } from "./projects";
+import { baseURL, isCI, port, repoRoot, serverEnv, suite, webBaseURL, webPort, webServerEnv } from "./env";
+import { browserProjects, publicBrowserProjects } from "./projects";
 
-const start = `bunx next start --hostname 127.0.0.1 --port ${port}`;
+const startDocs = `bunx next start --hostname 127.0.0.1 --port ${port}`;
+const startWeb = `bunx next start --hostname 127.0.0.1 --port ${webPort}`;
 const workers = Number(process.env.E2E_WORKERS ?? (isCI ? "2" : "1"));
 const retries = Number(process.env.E2E_RETRIES ?? (isCI ? "2" : "0"));
 
@@ -23,7 +24,8 @@ export default defineConfig({
   metadata: {
     suite,
     baseURL,
-    app: "apps/docs",
+    webBaseURL,
+    app: "apps/docs+apps/web",
   },
   reporter: isCI
     ? [
@@ -59,17 +61,30 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     ...browserProjects(suite),
+    ...publicBrowserProjects(suite, webBaseURL),
   ],
-  webServer: {
-    // Always a production build of the admin, started with the E2E environment.
-    command: process.env.E2E_SKIP_BUILD ? start : `bun run build && ${start}`,
-    cwd: resolve(repoRoot, "apps/docs"),
-    url: `${baseURL}/login`,
-    env: serverEnv,
-    // Never reuse a server that is already running: it might use another database.
-    reuseExistingServer: false,
-    timeout: 300_000,
-    stdout: "pipe",
-    stderr: "pipe",
-  },
+  webServer: [
+    {
+      // Always a production build of the admin, started with the E2E environment.
+      command: process.env.E2E_SKIP_BUILD ? startDocs : `bun run build && ${startDocs}`,
+      cwd: resolve(repoRoot, "apps/docs"),
+      url: `${baseURL}/login`,
+      env: serverEnv,
+      // Never reuse a server that is already running: it might use another database.
+      reuseExistingServer: false,
+      timeout: 300_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+    {
+      command: process.env.E2E_SKIP_BUILD ? startWeb : `bun run build && ${startWeb}`,
+      cwd: resolve(repoRoot, "apps/web"),
+      url: `${webBaseURL}/`,
+      env: webServerEnv,
+      reuseExistingServer: false,
+      timeout: 300_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+  ],
 });

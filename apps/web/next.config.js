@@ -7,6 +7,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const withBundleAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === 'true' });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+const localHttp =
+  siteUrl.startsWith("http://localhost") || siteUrl.startsWith("http://127.0.0.1");
+
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://www.clarity.ms https://*.clarity.ms https://va.vercel-scripts.com https://challenges.cloudflare.com",
@@ -21,7 +25,7 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "upgrade-insecure-requests",
+  ...(localHttp ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
 const securityHeaders = [
