@@ -104,7 +104,7 @@ jobs:
         working-directory: apps/e2e
       - name: Upload smoke artifacts
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-smoke
           path: |
@@ -184,7 +184,7 @@ jobs:
         working-directory: apps/e2e
       - name: Upload ${{ matrix.suite }} artifacts
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-${{ matrix.suite }}
           path: |
