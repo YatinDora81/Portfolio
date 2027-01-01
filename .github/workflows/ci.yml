@@ -91,7 +91,7 @@ jobs:
           node-version-file: .nvmrc
       - run: bun install --frozen-lockfile
       - name: Cache Playwright browsers
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           # Include distro — WebKit binaries are OS-bound (ICU .so major).
@@ -155,7 +155,7 @@ jobs:
           node-version-file: .nvmrc
       - run: bun install --frozen-lockfile
       - name: Cache Playwright browsers
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           # Include distro — a Linux cache from ubuntu-latest (26.04) restored
